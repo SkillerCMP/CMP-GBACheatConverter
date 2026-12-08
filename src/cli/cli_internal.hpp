@@ -10,6 +10,10 @@
 #include <string_view>
 #include <vector>
 
+namespace gba::cmp {
+struct NormalizedInput;
+}
+
 namespace gba::cli::detail {
 
 enum class Action {
@@ -52,6 +56,7 @@ int run_crypto(const Options& options,
 
 void resolve_auto_format(Options& options,
                          std::string_view input,
+                         const gba::cmp::NormalizedInput& cmp_input,
                          std::ostream& error_stream);
 
 bool is_direct_armax_transform(const Options& options);
@@ -60,7 +65,9 @@ int run_direct_armax_transform(const Options& options,
                                std::ostream& output_stream,
                                std::ostream& error_stream);
 
-CheatDocument parse_document(const Options& options, std::string_view input);
+CheatDocument parse_document(const Options& options,
+                             std::string_view input,
+                             const gba::cmp::NormalizedInput& cmp_input);
 int export_document(const Options& options,
                     const CheatDocument& document,
                     std::ostream& output_stream,

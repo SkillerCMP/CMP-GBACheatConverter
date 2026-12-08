@@ -14,6 +14,7 @@ namespace gba::ezflash {
 
 using namespace detail;
 
+// Function: export_document
 Result export_document(const CheatDocument& document, const Options& options) {
     if (options.mode == Mode::Enhanced) {
         return export_enhanced_v4(document, options);

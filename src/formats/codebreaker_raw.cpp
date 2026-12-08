@@ -9,6 +9,7 @@ namespace gba::codebreaker {
 
 using detail::parse_line;
 
+// Function: format_raw
 std::string format_raw(std::string_view input,
                        bool input_encrypted,
                        std::optional<Seed> output_seed) {

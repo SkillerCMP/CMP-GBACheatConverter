@@ -4,6 +4,7 @@
 
 namespace gba::codebreaker::detail {
 
+// Function: encode_condition_operation
 void encode_condition_operation(EncodeState& state,
                                 const CheatEntry& entry,
                                 std::size_t& operation_index,

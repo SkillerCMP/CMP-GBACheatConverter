@@ -2,27 +2,33 @@
 
 namespace gba::gui {
 
+// Function: input_format_index
 int input_format_index() {
     return static_cast<int>(g_input_format);
 }
 
+// Function: output_format_index
 int output_format_index() {
     return static_cast<int>(g_output_format);
 }
 
+// Function: is_fcd_encrypted
 bool is_fcd_encrypted(GuiFormat format) {
     return format == GuiFormat::FcdEncrypted;
 }
 
+// Function: is_armax_family
 bool is_armax_family(GuiFormat format) {
     return format == GuiFormat::ActionReplayMaxRaw ||
            format == GuiFormat::ActionReplayMaxEncrypted;
 }
 
+// Function: is_armax_encrypted
 bool is_armax_encrypted(GuiFormat format) {
     return format == GuiFormat::ActionReplayMaxEncrypted;
 }
 
+// Function: gui_format_from_detection
 std::optional<GuiFormat> gui_format_from_detection(gba::detect::Format format) {
     switch (format) {
     case gba::detect::Format::FcdRaw:
@@ -45,6 +51,7 @@ std::optional<GuiFormat> gui_format_from_detection(gba::detect::Format format) {
     return std::nullopt;
 }
 
+// Function: format_name
 std::wstring format_name(GuiFormat format, bool output) {
     switch (format) {
     case GuiFormat::AutoDetect:
@@ -72,6 +79,7 @@ std::wstring format_name(GuiFormat format, bool output) {
     return L"Unknown";
 }
 
+// Function: format_mode_name
 std::wstring format_mode_name(GuiFormat format) {
     switch (format) {
     case GuiFormat::AutoDetect:
@@ -89,6 +97,7 @@ std::wstring format_mode_name(GuiFormat format) {
     return L"Unknown";
 }
 
+// Function: format_family_name
 std::wstring format_family_name(GuiFormat format, bool output) {
     switch (format) {
     case GuiFormat::AutoDetect:
@@ -113,6 +122,7 @@ std::wstring format_family_name(GuiFormat format, bool output) {
     return L"Unknown";
 }
 
+// Function: update_format_labels
 void update_format_labels() {
     GuiFormat displayed_input = g_input_format;
     if (g_input_format == GuiFormat::AutoDetect && g_last_detected_input) {
@@ -130,14 +140,18 @@ void update_format_labels() {
     SetWindowTextW(g_output_label, output_heading.c_str());
 }
 
+// Function: set_menu_check
 void set_menu_check(HMENU menu, int id, bool checked) {
     if (!menu) {
         return;
     }
-    CheckMenuItem(menu, id,
-                  MF_BYCOMMAND | (checked ? MF_CHECKED : MF_UNCHECKED));
+    CheckMenuItem(
+        menu, static_cast<UINT>(id),
+        static_cast<UINT>(
+            MF_BYCOMMAND | (checked ? MF_CHECKED : MF_UNCHECKED)));
 }
 
+// Function: update_format_menus
 void update_format_menus() {
     set_menu_check(g_input_menu, ID_INPUT_AUTO_DETECT,
                    g_input_format == GuiFormat::AutoDetect);
@@ -172,6 +186,7 @@ void update_format_menus() {
                    g_output_format == GuiFormat::ActionReplayMaxEncrypted);
 }
 
+// Function: input_seed_controls_relevant
 bool input_seed_controls_relevant() {
     return is_fcd_encrypted(g_input_format) ||
            (g_input_format == GuiFormat::AutoDetect &&
@@ -179,31 +194,39 @@ bool input_seed_controls_relevant() {
             is_fcd_encrypted(*g_last_detected_input));
 }
 
+// Function: manual_input_key_enabled
 bool manual_input_key_enabled() {
     return SendMessageW(g_input_manual_key, BM_GETCHECK, 0, 0) == BST_CHECKED;
 }
 
+// Function: set_manual_input_key_enabled
 void set_manual_input_key_enabled(bool enabled) {
     SendMessageW(g_input_manual_key, BM_SETCHECK,
                  enabled ? BST_CHECKED : BST_UNCHECKED, 0);
 }
 
+// Function: update_input_seed_label
 void update_input_seed_label() {
     SetWindowTextW(g_input_seed_label, L"In Key:");
 }
 
+// Function: set_input_seed_text
 void set_input_seed_text(std::wstring_view value) {
     g_updating_input_seed = true;
     SetWindowTextW(g_input_seed_edit, std::wstring(value).c_str());
     g_updating_input_seed = false;
 }
 
+// Function: current_cleaned_input
 std::string current_cleaned_input() {
     return gba::text::cleanup_gamehacking_org_blocks(
         normalize_from_edit(get_window_text(g_input_edit)));
 }
 
-void sync_input_seed_from_text(bool announce_detection) {
+// Function: sync_input_seed_from_embedded_seed
+void sync_input_seed_from_embedded_seed(
+    const std::optional<gba::codebreaker::Seed>& embedded,
+    bool announce_detection) {
     if (!input_seed_controls_relevant()) {
         return;
     }
@@ -218,11 +241,6 @@ void sync_input_seed_from_text(bool announce_detection) {
     }
 
     SendMessageW(g_input_seed_edit, EM_SETREADONLY, TRUE, 0);
-    const std::string cleaned = current_cleaned_input();
-    const gba::cmp::NormalizedInput cmp_input =
-        gba::cmp::normalize_input(cleaned);
-    const auto embedded = gba::codebreaker::find_embedded_seed(
-        cmp_input.recognized ? cmp_input.text : cleaned);
     if (embedded) {
         const std::wstring formatted = format_seed_wide(*embedded);
         const bool changed =
@@ -245,6 +263,22 @@ void sync_input_seed_from_text(bool announce_detection) {
     update_input_seed_label();
 }
 
+// Function: sync_input_seed_from_text
+void sync_input_seed_from_text(bool announce_detection) {
+    if (!input_seed_controls_relevant() || manual_input_key_enabled()) {
+        sync_input_seed_from_embedded_seed(std::nullopt, announce_detection);
+        return;
+    }
+
+    const std::string cleaned = current_cleaned_input();
+    const gba::cmp::NormalizedInput cmp_input =
+        gba::cmp::normalize_input(cleaned);
+    const auto embedded = gba::codebreaker::find_embedded_seed(
+        cmp_input.recognized ? cmp_input.text : cleaned);
+    sync_input_seed_from_embedded_seed(embedded, announce_detection);
+}
+
+// Function: update_seed_controls
 void update_seed_controls() {
     const bool input_visible = input_seed_controls_relevant();
     ShowWindow(g_input_seed_label, input_visible ? SW_SHOW : SW_HIDE);
@@ -265,6 +299,7 @@ void update_seed_controls() {
     EnableWindow(g_output_seed_edit, output_enabled ? TRUE : FALSE);
 }
 
+// Function: select_input_format
 void select_input_format(GuiFormat format) {
     g_input_format = format;
     g_last_detected_input.reset();
@@ -276,6 +311,7 @@ void select_input_format(GuiFormat format) {
     maybe_auto_convert();
 }
 
+// Function: select_output_format
 void select_output_format(GuiFormat format) {
     g_output_format = format;
     update_format_menus();
@@ -285,27 +321,23 @@ void select_output_format(GuiFormat format) {
     maybe_auto_convert();
 }
 
+// Function: update_auto_convert_menu
 void update_auto_convert_menu() {
-    CheckMenuItem(g_main_menu, ID_OPTIONS_AUTO_CONVERT,
-                  MF_BYCOMMAND | (g_auto_convert ? MF_CHECKED : MF_UNCHECKED));
+    set_menu_check(g_main_menu, ID_OPTIONS_AUTO_CONVERT, g_auto_convert);
 }
 
+// Function: update_cmp_output_menu
 void update_cmp_output_menu() {
-    CheckMenuItem(g_main_menu, ID_OPTIONS_CMP_OUTPUT,
-                  MF_BYCOMMAND | (g_cmp_output ? MF_CHECKED : MF_UNCHECKED));
+    set_menu_check(g_main_menu, ID_OPTIONS_CMP_OUTPUT, g_cmp_output);
 }
 
+// Function: update_word_wrap_menus
 void update_word_wrap_menus() {
-    CheckMenuItem(
-        g_main_menu, ID_EDIT_INPUT_WORD_WRAP,
-        MF_BYCOMMAND |
-            (g_input_word_wrap ? MF_CHECKED : MF_UNCHECKED));
-    CheckMenuItem(
-        g_main_menu, ID_EDIT_OUTPUT_WORD_WRAP,
-        MF_BYCOMMAND |
-            (g_output_word_wrap ? MF_CHECKED : MF_UNCHECKED));
+    set_menu_check(g_main_menu, ID_EDIT_INPUT_WORD_WRAP, g_input_word_wrap);
+    set_menu_check(g_main_menu, ID_EDIT_OUTPUT_WORD_WRAP, g_output_word_wrap);
 }
 
+// Function: update_ezflash_mode_menu
 void update_ezflash_mode_menu() {
     if (!g_ezflash_menu) {
         return;

@@ -9,16 +9,19 @@
 
 namespace gba::gameshark::detail {
 
+// Function: address_fits
 bool address_fits(std::uint32_t address) {
     return (address & 0xF0000000U) == 0;
 }
 
+// Function: hook_fits_gameshark
 bool hook_fits_gameshark(const Operation& operation) {
     return operation.kind == OperationKind::Hook &&
            operation.address >= 0x08000000U &&
            operation.address <= 0x09FFFFFFU;
 }
 
+// Function: rom_patch_fits_gameshark
 bool rom_patch_fits_gameshark(const Operation& operation) {
     if (operation.kind != OperationKind::RomPatch ||
         operation.encoding_hint == EncodingHint::ActionReplayMaxRomPatch ||
@@ -35,6 +38,7 @@ bool rom_patch_fits_gameshark(const Operation& operation) {
     return (operation.encoding_parameter & 0x0FFF0000U) == 0U;
 }
 
+// Function: slowdown_fits_gameshark
 bool slowdown_fits_gameshark(const Operation& operation) {
     return operation.kind == OperationKind::DeviceSlowdown &&
            operation.encoding_hint != EncodingHint::ActionReplayMaxSlowdown &&
@@ -42,6 +46,7 @@ bool slowdown_fits_gameshark(const Operation& operation) {
            (operation.encoding_parameter & 0xFFFF0000U) == 0U;
 }
 
+// Function: button_write_fits_gameshark
 bool button_write_fits_gameshark(const Operation& operation) {
     return operation.kind == OperationKind::Write &&
            (operation.width == 1U || operation.width == 2U) &&
@@ -52,6 +57,7 @@ bool button_write_fits_gameshark(const Operation& operation) {
            (operation.address & 0x00F00000U) == 0U;
 }
 
+// Function: encode_button_write
 std::optional<RawLine> encode_button_write(
     const Operation& condition,
     const Operation& write) {
@@ -72,6 +78,7 @@ std::optional<RawLine> encode_button_write(
         {}};
 }
 
+// Function: encode_operation
 std::vector<RawLine> encode_operation(const Operation& operation,
                                       std::vector<std::string>& warnings,
                                       bool& success,
@@ -324,6 +331,7 @@ std::vector<RawLine> encode_operation(const Operation& operation,
     return lines;
 }
 
+// Function: encode_document
 Result encode_document(const CheatDocument& document,
                        const ExportOptions& options) {
     Result result;

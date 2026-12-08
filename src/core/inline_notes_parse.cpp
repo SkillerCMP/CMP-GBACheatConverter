@@ -14,6 +14,7 @@
 namespace gba::inline_notes::detail {
 namespace {
 
+// Function: source_line_from_warning
 std::optional<std::size_t> source_line_from_warning(
     std::string_view warning) {
     constexpr std::string_view marker = "source line ";
@@ -38,6 +39,7 @@ std::optional<std::size_t> source_line_from_warning(
     return value;
 }
 
+// Function: remove_source_line_suffix
 std::string remove_source_line_suffix(std::string message) {
     constexpr std::string_view marker = " at source line ";
     const std::size_t position = message.rfind(marker);
@@ -62,6 +64,7 @@ std::string remove_source_line_suffix(std::string message) {
     return message;
 }
 
+// Function: trim_entry_prefix
 std::string trim_entry_prefix(std::string warning,
                               const std::string& entry_name) {
     const std::string prefix = entry_name + ":";
@@ -73,6 +76,7 @@ std::string trim_entry_prefix(std::string warning,
     return text::trim(warning);
 }
 
+// Function: find_operation
 const Operation* find_operation(const CheatDocument& document,
                                 const std::string& entry_name,
                                 std::size_t source_line) {
@@ -89,6 +93,7 @@ const Operation* find_operation(const CheatDocument& document,
     return nullptr;
 }
 
+// Function: infer_entry_from_line
 std::string infer_entry_from_line(const CheatDocument& document,
                                   std::size_t source_line) {
     std::string match;
@@ -106,6 +111,7 @@ std::string infer_entry_from_line(const CheatDocument& document,
     return match;
 }
 
+// Function: is_generic_export_note
 bool is_generic_export_note(const std::string& message) {
     return message == "unsupported source operation" ||
            message.rfind("no CodeBreaker-compatible operations", 0) == 0 ||
@@ -114,6 +120,7 @@ bool is_generic_export_note(const std::string& message) {
            message.rfind("no EZ-compatible operations", 0) == 0;
 }
 
+// Function: source_identity
 std::string source_identity(const Note& note) {
     if (note.entry_name.empty() || !note.source_line) {
         return {};
@@ -121,6 +128,7 @@ std::string source_identity(const Note& note) {
     return note.entry_name + "#" + std::to_string(*note.source_line);
 }
 
+// Function: make_note
 Note make_note(const CheatDocument& document,
                const std::string& warning) {
     Note note;
@@ -157,6 +165,7 @@ Note make_note(const CheatDocument& document,
 
 } // namespace
 
+// Function: build_notes
 std::vector<Note> build_notes(
     const CheatDocument& document,
     const std::vector<std::string>& warnings) {

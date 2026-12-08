@@ -193,7 +193,9 @@ struct RetroArchCheatMetadata {
 };
 
 struct CheatEntry {
+    // Function: CheatEntry
     CheatEntry() = default;
+    // Function: CheatEntry
     CheatEntry(std::string entry_name, std::vector<Operation> entry_operations)
         : name(std::move(entry_name)),
           operations(std::move(entry_operations)) {}
@@ -234,7 +236,9 @@ struct CmpGroup {
 };
 
 struct CheatDocument {
+    // Function: CheatDocument
     CheatDocument() = default;
+    // Function: CheatDocument
     CheatDocument(std::vector<CheatEntry> document_entries,
                   std::vector<std::string> document_warnings)
         : entries(std::move(document_entries)),

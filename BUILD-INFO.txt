@@ -1,0 +1,27 @@
+CMP GBA Cheat Converter v2.18 - Complete Source
+
+Contains the complete v2.18 source, build scripts, resources, documentation,
+examples and 188 regression tests, including all previous fixes and cleanups.
+No patch application is needed.
+
+Windows build
+Open the extracted folder and run build-windows-x64.cmd.
+Requires Visual Studio 2022 with Desktop development with C++, CMake and CTest.
+The builder compiles Release, runs tests, and places the GUI and CLI in
+  dist-windows-x64
+Visual Studio uses /MT for Release and /MTd for Debug.
+
+Version
+Display: v2.18
+Windows GUI file/manifest: 2.18.0.0
+
+Validation
+These 276 project files match the source used for the tested v2.18 release.
+188 tests passed in Linux Release and under ASan/UBSan (leak detection disabled).
+Windows x64 GUI and CLI cross-builds passed with warnings treated as errors.
+Conversion output comparisons matched the preceding build byte for byte;
+version/help banners intentionally changed to v2.18.
+The Windows GUI and native Visual Studio builder were not executed here.
+
+Function notes use: Function: Name
+License: GPL-3.0-only; see LICENSE and NOTICE.md.

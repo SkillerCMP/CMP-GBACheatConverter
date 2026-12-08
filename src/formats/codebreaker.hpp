@@ -45,6 +45,7 @@ private:
 };
 
 struct ParseOptions {
+    // Function: ParseOptions
     ParseOptions(bool input_encrypted = false,
                  std::optional<Seed> input_seed = std::nullopt,
                  bool force_input_seed = false)

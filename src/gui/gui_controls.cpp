@@ -2,6 +2,7 @@
 
 namespace gba::gui {
 
+// Function: create_main_menu
 HMENU create_main_menu() {
     HMENU bar = CreateMenu();
     HMENU file = CreatePopupMenu();
@@ -121,6 +122,7 @@ HMENU create_main_menu() {
     return bar;
 }
 
+// Function: create_control
 HWND create_control(const wchar_t* class_name,
                     const wchar_t* text,
                     DWORD style,
@@ -134,6 +136,7 @@ HWND create_control(const wchar_t* class_name,
         GetModuleHandleW(nullptr), nullptr);
 }
 
+// Function: code_editor_style
 DWORD code_editor_style(bool word_wrap) {
     DWORD style = ES_LEFT | ES_MULTILINE | ES_AUTOVSCROLL |
         ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP;
@@ -143,6 +146,7 @@ DWORD code_editor_style(bool word_wrap) {
     return style;
 }
 
+// Function: replace_code_editor
 void replace_code_editor(HWND& editor,
                          WNDPROC& original_proc,
                          int id,
@@ -232,18 +236,21 @@ void replace_code_editor(HWND& editor,
     }
 }
 
+// Function: set_input_word_wrap
 void set_input_word_wrap(bool enabled) {
     replace_code_editor(
         g_input_edit, g_input_edit_proc, ID_INPUT_EDIT, enabled);
     g_input_word_wrap = enabled;
 }
 
+// Function: set_output_word_wrap
 void set_output_word_wrap(bool enabled) {
     replace_code_editor(
         g_output_edit, g_output_edit_proc, ID_OUTPUT_EDIT, enabled);
     g_output_word_wrap = enabled;
 }
 
+// Function: create_controls
 void create_controls() {
     g_ui_font = CreateFontW(
         -16, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,

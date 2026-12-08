@@ -2,6 +2,202 @@
 
 namespace gba::tests {
 
+namespace {
+
+// Function: armax_repeated_write_bytes
+ByteMap armax_repeated_write_bytes(const CheatDocument& document) {
+    ByteMap bytes;
+    for (const CheatEntry& entry : document.entries) {
+        for (const Operation& operation : entry.operations) {
+            if (operation.kind != OperationKind::Write) continue;
+            for (std::uint32_t index = 0U;
+                 index < operation.repeat; ++index) {
+                const std::uint32_t address = operation.address +
+                    index * static_cast<std::uint32_t>(operation.address_step);
+                const std::uint32_t value = operation.value +
+                    index * static_cast<std::uint32_t>(operation.value_step);
+                for (std::uint32_t byte = 0U;
+                     byte < operation.width; ++byte) {
+                    const std::uint32_t full = address + byte;
+                    const std::uint32_t canonical =
+                        (full & 0xFF000000U) == 0x02000000U
+                            ? 0x02000000U | (full & 0x3FFFFU)
+                            : full;
+                    bytes[canonical] = static_cast<std::uint8_t>(
+                        (value >> (byte * 8U)) & 0xFFU);
+                }
+            }
+        }
+    }
+    return bytes;
+}
+
+} // namespace
+
+// Function: test_armax_firered_tm_hm_slide_conversion
+void test_armax_firered_tm_hm_slide_conversion() {
+    const std::string input =
+        "Have/Infinite All TMs&HMs\n"
+        "2968A1C2 61693B12\n"
+        "67597D96 A3732FF0\n"
+        "1C91630E C663E711\n"
+        "90C79726 DF1345DA\n"
+        "3988A35F 80B8599D\n"
+        "1E27D83B BBFB6923\n";
+    const auto detected = gba::detect::format(input);
+    require(detected.format == gba::detect::Format::ActionReplayMaxEncrypted,
+            "FireRed TM/HM input was not detected as encrypted AR MAX");
+
+    const auto document = gba::armax::parse(input, {true});
+    require(document.warnings.empty() && document.entries.size() == 1U &&
+            document.entries[0].operations.size() == 3U,
+            "FireRed TM/HM encrypted input did not decode cleanly");
+    const auto& operations = document.entries[0].operations;
+    require(operations[0].kind == OperationKind::IfNotEqual &&
+            operations[0].address == 0x02025990U &&
+            operations[0].width == 2U && operations[0].value == 0U &&
+            operations[0].condition_span == 2U,
+            "FireRed TM/HM guard did not control both slides");
+    require(operations[1].kind == OperationKind::Write &&
+            operations[1].address == 0x02025990U &&
+            operations[1].width == 4U &&
+            operations[1].value == 0x00010153U &&
+            operations[1].repeat == 8U &&
+            operations[1].address_step == 4 &&
+            operations[1].value_step == 1 &&
+            operations[2].kind == OperationKind::Write &&
+            operations[2].address == 0x020259B0U &&
+            operations[2].width == 4U &&
+            operations[2].value == 0x00630121U &&
+            operations[2].repeat == 50U &&
+            operations[2].address_step == 4 &&
+            operations[2].value_step == 1,
+            "FireRed TM/HM slides did not retain exactly 8 HMs and 50 TMs");
+
+    const auto output = gba::ezflash::export_document(document);
+    const std::string expected_output =
+        "Have/Infinite All TMs&HMs=IFNE:W16,25990,0000;"
+        "SLIDE:W32,25990,00000008,00000004,00000001,00010153;"
+        "SLIDE:W32,259B0,00000032,00000004,00000001,00630121;ENDIF;\n";
+    require(output.success && output.warnings.empty() &&
+            output.text == expected_output,
+            "FireRed TM/HM E7 conversion changed its guard or slide counts");
+    const auto reparsed = gba::ezflash::parse(output.text);
+    require(reparsed.warnings.empty() && reparsed.entries.size() == 1U &&
+            reparsed.entries[0].operations.size() == 3U &&
+            reparsed.entries[0].operations[0].kind == OperationKind::IfNotEqual &&
+            reparsed.entries[0].operations[0].condition_span == 2U,
+            "FireRed TM/HM E7 output did not preserve its guarded operations");
+
+    ByteMap expected_bytes;
+    for (std::uint32_t slot = 0U; slot < 58U; ++slot) {
+        const std::uint32_t item = slot < 8U
+            ? 0x153U + slot : 0x121U + slot - 8U;
+        const std::uint32_t quantity = slot < 8U ? 1U : 99U;
+        const std::uint32_t value = item | (quantity << 16U);
+        for (std::uint32_t byte = 0U; byte < 4U; ++byte) {
+            expected_bytes[0x02025990U + slot * 4U + byte] =
+                static_cast<std::uint8_t>((value >> (byte * 8U)) & 0xFFU);
+        }
+    }
+    const ByteMap source_bytes = armax_repeated_write_bytes(document);
+    const ByteMap converted_bytes = armax_repeated_write_bytes(reparsed);
+    require(source_bytes == expected_bytes && converted_bytes == expected_bytes &&
+            converted_bytes.size() == 232U &&
+            converted_bytes.rbegin()->first == 0x02025A77U &&
+            converted_bytes.count(0x02025A78U) == 0U,
+            "FireRed TM/HM conversion wrote outside the 58 intended inventory slots");
+}
+
+// Function: test_armax_slide_count_and_steps
+void test_armax_slide_count_and_steps() {
+    const std::uint8_t widths[] = {1U, 2U, 4U};
+    const std::uint32_t counts[] = {1U, 255U};
+    for (const std::uint8_t width : widths) {
+        const std::uint32_t width_code =
+            width == 1U ? 0U : (width == 2U ? 0x02000000U : 0x04000000U);
+        const std::uint32_t mask = width == 1U
+            ? 0xFFU : (width == 2U ? 0xFFFFU : 0xFFFFFFFFU);
+        for (const std::uint32_t count : counts) {
+            const std::string input =
+                "[Slide Bounds]\n00000000 " +
+                gba::text::hex(0x80200100U | width_code, 8U) +
+                "\n89ABCDEE " +
+                gba::text::hex(0x81000003U | (count << 16U), 8U) + "\n";
+            const auto document = gba::armax::parse(input, {false});
+            require(document.warnings.empty() && document.entries.size() == 1U &&
+                    document.entries[0].operations.size() == 1U,
+                    "AR MAX slide boundary input did not decode cleanly");
+            const Operation& operation = document.entries[0].operations[0];
+            require(operation.kind == OperationKind::Write &&
+                    operation.width == width &&
+                    operation.address == 0x02000100U &&
+                    operation.value == (0x89ABCDEEU & mask) &&
+                    operation.repeat == count &&
+                    operation.address_step == static_cast<std::int32_t>(3U * width) &&
+                    operation.value_step == 129,
+                    "AR MAX special slide count or increment was decoded incorrectly");
+
+            ByteMap expected;
+            for (std::uint32_t index = 0U; index < count; ++index) {
+                const std::uint32_t value = (0x89ABCDEEU + index * 129U) & mask;
+                for (std::uint32_t byte = 0U; byte < width; ++byte) {
+                    expected[0x02000100U + index * 3U * width + byte] =
+                        static_cast<std::uint8_t>((value >> (byte * 8U)) & 0xFFU);
+                }
+            }
+            require(armax_repeated_write_bytes(document) == expected &&
+                    expected.size() == static_cast<std::size_t>(count) * width,
+                    "AR MAX slide wrote the wrong byte ranges or wrapped values");
+            const auto output = gba::ezflash::export_document(document);
+            const auto reparsed = gba::ezflash::parse(output.text);
+            require(output.success && reparsed.warnings.empty() &&
+                    armax_repeated_write_bytes(reparsed) == expected,
+                    "AR MAX slide boundary conversion changed its memory writes");
+        }
+    }
+
+    const auto assignments = gba::armax::parse(
+        "[Assignment Fill]\n00200100 0000027F\n02200120 0002ABCD\n", {false});
+    require(assignments.warnings.empty() && assignments.entries.size() == 1U &&
+            assignments.entries[0].operations.size() == 2U &&
+            assignments.entries[0].operations[0].width == 1U &&
+            assignments.entries[0].operations[0].repeat == 3U &&
+            assignments.entries[0].operations[0].value == 0x7FU &&
+            assignments.entries[0].operations[1].width == 2U &&
+            assignments.entries[0].operations[1].repeat == 3U &&
+            assignments.entries[0].operations[1].value == 0xABCDU,
+            "AR MAX direct assignment fill lost its distinct count-minus-one encoding");
+}
+
+// Function: test_armax_zero_count_slide_preserves_condition_scope
+void test_armax_zero_count_slide_preserves_condition_scope() {
+    const std::uint32_t special_headers[] = {
+        0x80200100U, 0x82200100U, 0x84200100U};
+    for (const std::uint32_t header : special_headers) {
+        const std::string input =
+            "[Zero Count]\n0A200010 00000001\n00000000 " +
+            gba::text::hex(header, 8U) +
+            "\nDEADBEEF 01000001\n04200200 11223344\n";
+        const auto document = gba::armax::parse(input, {false});
+        require(!document.warnings.empty() && document.entries.size() == 1U &&
+                document.entries[0].operations.size() == 3U &&
+                document.entries[0].operations[0].kind == OperationKind::IfEqual &&
+                document.entries[0].operations[0].condition_span == 1U &&
+                document.entries[0].operations[1].kind == OperationKind::Unsupported &&
+                document.entries[0].operations[2].kind == OperationKind::Write,
+                "AR MAX zero-count slide lost the slot controlled by its preceding condition");
+
+        const auto output = gba::ezflash::export_document(document);
+        const auto reparsed = gba::ezflash::parse(output.text);
+        require(!output.success && !output.warnings.empty() &&
+                reparsed.warnings.empty() &&
+                std::all_of(reparsed.entries.begin(), reparsed.entries.end(),
+                    [](const CheatEntry& entry) { return entry.operations.empty(); }),
+                "AR MAX zero-count slide emitted phantom writes instead of rejecting the incomplete E7 entry");
+    }
+}
+
 void test_armax_encrypted_vector_decrypt() {
     const std::string encrypted =
         "B6C5368A 08BEAFF4\n"

@@ -15,33 +15,7 @@
 namespace gba::ezflash::detail {
 namespace {
 
-std::string safe_utf8_prefix(std::string_view value,
-                             std::size_t maximum_bytes) {
-    std::size_t index = 0U;
-    std::size_t accepted = 0U;
-    while (index < value.size() && index < maximum_bytes) {
-        const unsigned char lead = static_cast<unsigned char>(value[index]);
-        std::size_t sequence = 1U;
-        if ((lead & 0xE0U) == 0xC0U) sequence = 2U;
-        else if ((lead & 0xF0U) == 0xE0U) sequence = 3U;
-        else if ((lead & 0xF8U) == 0xF0U) sequence = 4U;
-        if (index + sequence > value.size() ||
-            index + sequence > maximum_bytes) break;
-        bool valid = true;
-        for (std::size_t offset = 1U; offset < sequence; ++offset) {
-            if ((static_cast<unsigned char>(value[index + offset]) & 0xC0U) !=
-                0x80U) {
-                valid = false;
-                break;
-            }
-        }
-        if (!valid) sequence = 1U;
-        index += sequence;
-        accepted = index;
-    }
-    return std::string(value.substr(0U, accepted));
-}
-
+// Function: sanitize_option_name
 std::string sanitize_option_name(std::string_view raw,
                                  std::size_t maximum_bytes) {
     std::string name = text::trim(raw);
@@ -57,6 +31,7 @@ std::string sanitize_option_name(std::string_view raw,
     return safe_utf8_prefix(name, maximum_bytes);
 }
 
+// Function: unique_option_name
 std::string unique_option_name(std::string_view preferred,
                                std::size_t maximum_bytes,
                                std::unordered_set<std::string>& used) {
@@ -78,6 +53,7 @@ struct EntryDisplayMetadata {
     std::string credits;
 };
 
+// Function: display_metadata
 EntryDisplayMetadata display_metadata(const CheatEntry& entry,
                                       std::string_view preferred_name) {
     EntryDisplayMetadata metadata;
@@ -109,6 +85,7 @@ EntryDisplayMetadata display_metadata(const CheatEntry& entry,
     return metadata;
 }
 
+// Function: sanitize_credit
 std::string sanitize_credit(std::string_view raw,
                             std::size_t maximum_line_length,
                             bool& truncated) {
@@ -127,6 +104,7 @@ std::string sanitize_credit(std::string_view raw,
     return clipped;
 }
 
+// Function: emit_credit_comment
 void emit_credit_comment(std::ostringstream& output,
                          std::string_view credits,
                          std::size_t maximum_line_length,
@@ -144,6 +122,7 @@ void emit_credit_comment(std::ostringstream& output,
     }
 }
 
+// Function: emit_option
 bool emit_option(std::ostringstream& output,
                  std::string_view option_name,
                  const std::vector<std::string>& commands,
@@ -182,6 +161,7 @@ struct PendingGroup {
 
 } // namespace
 
+// Function: export_enhanced_v4
 Result export_enhanced_v4(const CheatDocument& document,
                           const Options& options) {
     Result result;

@@ -7,6 +7,7 @@
 
 namespace gba::detect::internal {
 
+// Function: decrypt_rows
 std::vector<Line88> decrypt_rows(
     const std::vector<Line88>& rows,
     const crypto::TeaKey& key) {
@@ -19,6 +20,7 @@ std::vector<Line88> decrypt_rows(
     return result;
 }
 
+// Function: decrypt_armax_rows
 std::vector<Line88> decrypt_armax_rows(
     const std::vector<Line88>& rows) {
     std::vector<Line88> result;

@@ -26,10 +26,12 @@ Operation make_operation(OperationKind kind,
 
 } // namespace
 
+// Function: byte_swap_16
 std::uint16_t byte_swap_16(std::uint16_t value) {
     return static_cast<std::uint16_t>((value >> 8U) | (value << 8U));
 }
 
+// Function: is_condition_kind
 bool is_condition_kind(OperationKind kind) {
     switch (kind) {
     case OperationKind::IfEqual:
@@ -51,6 +53,7 @@ bool is_condition_kind(OperationKind kind) {
     }
 }
 
+// Function: warn_incomplete_pending
 void warn_incomplete_pending(CheatDocument& document,
                              const PendingOperation& pending) {
     if (pending.kind == PendingKind::None) {
@@ -65,6 +68,7 @@ void warn_incomplete_pending(CheatDocument& document,
         std::to_string(pending.header_line));
 }
 
+// Function: decode_line
 void decode_line(CheatEntry& entry,
                  CheatDocument& document,
                  const RawLine& line,

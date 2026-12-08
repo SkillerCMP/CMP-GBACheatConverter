@@ -8,6 +8,7 @@
 
 namespace gba::inline_notes {
 
+// Function: apply
 std::string apply(std::string_view converted_text,
                   const CheatDocument& document,
                   const std::vector<std::string>& warnings,

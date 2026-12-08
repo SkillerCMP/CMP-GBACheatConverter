@@ -4,6 +4,7 @@
 
 namespace gba::text {
 
+// Function: strip_utf8_bom
 std::string strip_utf8_bom(std::string_view value) {
     if (value.size() >= 3U &&
         static_cast<unsigned char>(value[0]) == 0xEFU &&
@@ -14,7 +15,8 @@ std::string strip_utf8_bom(std::string_view value) {
     return std::string(value);
 }
 
-std::string trim(std::string_view value) {
+// Function: trim_view
+std::string_view trim_view(std::string_view value) {
     std::size_t first = 0;
     while (first < value.size() &&
            std::isspace(static_cast<unsigned char>(value[first]))) {
@@ -27,9 +29,15 @@ std::string trim(std::string_view value) {
         --last;
     }
 
-    return std::string(value.substr(first, last - first));
+    return value.substr(first, last - first);
 }
 
+// Function: trim
+std::string trim(std::string_view value) {
+    return std::string(trim_view(value));
+}
+
+// Function: normalize_newlines_lf
 std::string normalize_newlines_lf(std::string_view value) {
     std::string output;
     output.reserve(value.size());
@@ -49,6 +57,7 @@ std::string normalize_newlines_lf(std::string_view value) {
     return output;
 }
 
+// Function: normalize_newlines_crlf
 std::string normalize_newlines_crlf(std::string_view value) {
     std::string output;
     output.reserve(value.size() + value.size() / 8U);

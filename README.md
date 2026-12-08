@@ -1,4 +1,8 @@
-# 🎮 GBA Cheat Converter v2.17
+# 🎮 GBA Cheat Converter v2.18
+
+> **v2.18** shares a faster CRC-32 implementation for ZIP import/export, removes temporary value arrays from EZ-Flash fill/slide detection, and sets an explicit static runtime for Visual Studio builds. It retains all earlier fixes and cleanup passes. Function notes use `Function: Name`; converted code and file bytes are unchanged.
+
+> **v2.17.1** fixes AR MAX two-line slide counts, including Pokémon FireRed’s “Have/Infinite All TMs&HMs” code. Slides now write the exact encoded count; zero-count slides are rejected without shifting conditions onto later writes.
 
 > **v2.17** adds one-way EZ-Flash migration from stock Original `ON=` byte lists to the latest Enhanced E7 revision-6 format, with safe W16/W32, FILL, and SLIDE condensation. In the GUI, Enhanced mode auto-migrates pasted/opened Original files; Original mode preserves EZ-Flash input unchanged.
 
@@ -60,7 +64,7 @@ graphical and command-line workflows.
 | 📝 **Inline conversion notes** | Places compatibility warnings beside the affected code. |
 | 🛡️ **Dependency safety** | Never exports controlled writes without their required condition, hook, pointer, patch, or block. |
 | 🖥️ **GUI and dedicated CLI** | Windows builds include the dual-mode GUI executable and a dedicated console executable for BAT files and automation. |
-| 🧪 **Regression-tested** | Includes 178 semantic tests for parsers, ciphers, exporters, importers, optimization, containers, and file-output safety. |
+| 🧪 **Regression-tested** | Includes 188 semantic tests for parsers, ciphers, exporters, importers, optimization, containers, and file-output safety. |
 
 ---
 
@@ -743,10 +747,10 @@ The self-contained script:
 
 1. Configures a clean x64 Release build.
 2. Treats compiler warnings as errors.
-3. Builds the dual-mode executable and tests.
+3. Builds the GUI, dedicated CLI executable, and tests.
 4. Runs CTest.
 5. Writes a timestamped build log.
-6. Creates `dist-windows-x64` with the executable, documentation, and SHA-256 file.
+6. Creates `dist-windows-x64` with both executables, documentation, and a SHA-256 file covering both executables.
 
 Reuse the current build directory:
 
@@ -758,7 +762,7 @@ build-windows-x64.cmd -KeepBuild
 
 ## 🧪 Testing and Safety
 
-The v2.17 source contains **178 semantic tests** covering:
+The v2.18 source contains **188 semantic tests** covering:
 
 - Raw and encrypted parsers
 - Cipher reseeding
@@ -767,10 +771,12 @@ The v2.17 source contains **178 semantic tests** covering:
 - Native import/export containers
 - Complete RetroArch handler/core-code/native-memory field preservation
 - Stateful mGBA directives, enabled-only files, VBA colon rows, and native CLI round trips
-- MiSTer `.gg` operation truth tables, condition expansion, 32-record limits, and raw/ZIP input
+- MiSTer `.gg` operation truth tables, condition expansion, 32-record limits, later validation errors in oversized entries, and raw/ZIP input
 - Complete Mednafen `R/A/T/S/C` records, 64-bit values, endian modes, extended fields, all condition operators, multiple MD5 sections, and native CLI round trips
 - Stored and Deflate ZIP parsing, data descriptors, central-directory validation, and CRC-32 checks
+- Shared CRC-32 known vectors and binary reference comparisons
 - EZ-Flash Enhanced planning and limits
+- EZ-Flash payload patterns with value wraparound and irregular fallback
 - Clipboard and metadata cleanup
 - Auto Detect confidence
 - Inline note placement

@@ -4,6 +4,7 @@
 
 namespace gba::armax::detail {
 
+// Function: hook_fits_armax
 bool hook_fits_armax(const Operation& operation) {
     return operation.kind == OperationKind::Hook &&
            operation.address >= 0x08000000U &&
@@ -11,6 +12,7 @@ bool hook_fits_armax(const Operation& operation) {
            (operation.address & 1U) == 0U;
 }
 
+// Function: entry_has_invalid_hook
 bool entry_has_invalid_hook(const CheatEntry& entry,
                             const Operation*& invalid_operation) {
     const auto invalid_hook = std::find_if(
@@ -27,6 +29,7 @@ bool entry_has_invalid_hook(const CheatEntry& entry,
     return true;
 }
 
+// Function: entry_has_unrepresentable_rom_patch
 bool entry_has_unrepresentable_rom_patch(
     const CheatEntry& entry,
     const Operation*& invalid_operation) {
@@ -60,9 +63,11 @@ bool entry_has_unrepresentable_rom_patch(
     return true;
 }
 
+// Function: EntryEncoder::EntryEncoder
 EntryEncoder::EntryEncoder(const CheatEntry& entry, Result& result)
     : entry_(entry), result_(result) {}
 
+// Function: EntryEncoder::unsupported
 void EntryEncoder::unsupported(const Operation& operation,
                                const std::string& reason) {
     result_.warnings.push_back(
@@ -71,6 +76,7 @@ void EntryEncoder::unsupported(const Operation& operation,
     result_.success = false;
 }
 
+// Function: EntryEncoder::condition_code_bits
 std::uint32_t EntryEncoder::condition_code_bits(
     const Operation& operation) {
     const std::uint32_t preserved =
@@ -88,6 +94,7 @@ std::uint32_t EntryEncoder::condition_code_bits(
     return condition_bits(operation.kind);
 }
 
+// Function: EntryEncoder::button_write_fits
 bool EntryEncoder::button_write_fits(const Operation& operation) {
     return operation.kind == OperationKind::Write &&
            (operation.width == 1U ||

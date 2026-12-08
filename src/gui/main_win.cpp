@@ -2,6 +2,7 @@
 
 namespace {
 
+// Function: command_line_arguments
 std::vector<std::string> command_line_arguments() {
     int argument_count = 0;
     LPWSTR* wide_arguments = CommandLineToArgvW(
@@ -25,6 +26,7 @@ std::vector<std::string> command_line_arguments() {
 
 namespace gba::gui {
 
+// Function: window_proc
 LRESULT CALLBACK window_proc(HWND window, UINT message,
                              WPARAM wparam, LPARAM lparam) {
     switch (message) {
@@ -154,6 +156,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message,
 
 } // namespace gba::gui
 
+// Function: wWinMain
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     using namespace gba::gui;
 

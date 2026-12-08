@@ -16,6 +16,7 @@
 namespace gba::ezflash::detail {
 namespace {
 
+// Function: width_name
 std::string_view width_name(std::uint8_t width) {
     switch (width) {
     case 1U: return "W8";
@@ -25,22 +26,26 @@ std::string_view width_name(std::uint8_t width) {
     }
 }
 
+// Function: width_mask
 std::uint32_t width_mask(std::uint8_t width) {
     if (width == 1U) return 0xFFU;
     if (width == 2U) return 0xFFFFU;
     return 0xFFFFFFFFU;
 }
 
+// Function: scalar_value
 std::string scalar_value(std::uint32_t value, std::uint8_t width) {
     return text::hex(value & width_mask(width), width * 2U);
 }
 
+// Function: aligned
 bool aligned(std::uint32_t address, std::uint8_t width) {
     return (width == 1U) ||
            (width == 2U && (address & 1U) == 0U) ||
            (width == 4U && (address & 3U) == 0U);
 }
 
+// Function: all_condition_terms
 std::vector<ConditionTerm> all_condition_terms(const Operation& operation) {
     std::vector<ConditionTerm> terms;
     terms.push_back(ConditionTerm{
@@ -50,15 +55,18 @@ std::vector<ConditionTerm> all_condition_terms(const Operation& operation) {
     return terms;
 }
 
+// Function: operation_is_rom_condition
 bool operation_is_rom_condition(const Operation& operation) {
-    if (operation.condition_has_mask) return false;
-    const auto terms = all_condition_terms(operation);
-    return !terms.empty() &&
-           std::all_of(terms.begin(), terms.end(), [](const ConditionTerm& term) {
+    if (operation.condition_has_mask || !is_rom_address(operation.address)) {
+        return false;
+    }
+    return std::all_of(operation.condition_terms.begin(),
+                      operation.condition_terms.end(), [](const ConditionTerm& term) {
                return is_rom_address(term.address);
            });
 }
 
+// Function: encode_scalar_write
 std::optional<std::string> encode_scalar_write(
     std::uint32_t address,
     std::uint32_t value,
@@ -84,6 +92,7 @@ struct PayloadEncodingPlan {
     std::size_t text_length = 0U;
 };
 
+// Function: payload_value
 std::uint32_t payload_value(const std::vector<std::uint8_t>& bytes,
                             std::size_t offset,
                             std::uint8_t width) {
@@ -95,6 +104,7 @@ std::uint32_t payload_value(const std::vector<std::uint8_t>& bytes,
     return value;
 }
 
+// Function: compact_sequence_is_contiguous
 bool compact_sequence_is_contiguous(std::uint32_t address,
                                     std::uint8_t width,
                                     std::size_t count) {
@@ -115,6 +125,7 @@ bool compact_sequence_is_contiguous(std::uint32_t address,
     return true;
 }
 
+// Function: plan_is_better
 bool plan_is_better(const PayloadEncodingPlan& candidate,
                     const PayloadEncodingPlan& current) {
     if (candidate.runtime_records != current.runtime_records) {
@@ -126,6 +137,7 @@ bool plan_is_better(const PayloadEncodingPlan& candidate,
     return candidate.text_length < current.text_length;
 }
 
+// Function: compact_pattern_plan
 std::optional<PayloadEncodingPlan> compact_pattern_plan(
     const Operation& operation,
     const std::vector<std::uint8_t>& bytes,
@@ -143,22 +155,27 @@ std::optional<PayloadEncodingPlan> compact_pattern_plan(
         const auto compact = compact_write_address(operation.address);
         if (!compact) continue;
 
-        std::vector<std::uint32_t> values;
-        values.reserve(count);
-        for (std::size_t index = 0U; index < count; ++index) {
-            values.push_back(payload_value(bytes, index * width, width));
+        const std::uint32_t first = payload_value(bytes, 0U, width);
+        std::uint32_t previous = payload_value(bytes, width, width);
+        const std::uint32_t mask = width_mask(width);
+        const std::uint32_t delta = (previous - first) & mask;
+        bool fill = previous == first;
+        bool slide = delta != 0U;
+        for (std::size_t index = 2U;
+             (fill || slide) && index < count; ++index) {
+            const std::uint32_t current =
+                payload_value(bytes, index * width, width);
+            fill = fill && current == first;
+            slide = slide && current == ((previous + delta) & mask);
+            previous = current;
         }
-
-        const bool fill = std::all_of(
-            values.begin() + 1U, values.end(),
-            [&](std::uint32_t value) { return value == values.front(); });
         if (fill) {
             PayloadEncodingPlan candidate;
             candidate.commands.push_back(
                 "FILL:" + std::string(width_name(width)) + ',' +
                 text::hex(*compact, 1) + ',' +
                 text::hex(static_cast<std::uint32_t>(count), 8) + ',' +
-                scalar_value(values.front(), width) + ';');
+                scalar_value(first, width) + ';');
             candidate.runtime_records = 2U;
             candidate.runtime_write_work = count;
             candidate.text_length = candidate.commands.front().size();
@@ -169,13 +186,6 @@ std::optional<PayloadEncodingPlan> compact_pattern_plan(
             continue;
         }
 
-        const std::uint32_t mask = width_mask(width);
-        const std::uint32_t delta =
-            (values[1U] - values[0U]) & mask;
-        bool slide = delta != 0U;
-        for (std::size_t index = 2U; slide && index < values.size(); ++index) {
-            slide = values[index] == ((values[index - 1U] + delta) & mask);
-        }
         if (!slide) continue;
 
         PayloadEncodingPlan candidate;
@@ -185,7 +195,7 @@ std::optional<PayloadEncodingPlan> compact_pattern_plan(
             text::hex(static_cast<std::uint32_t>(count), 8) + ',' +
             text::hex(static_cast<std::uint32_t>(width), 8) + ',' +
             text::hex(delta, 8) + ',' +
-            scalar_value(values.front(), width) + ';');
+            scalar_value(first, width) + ';');
         candidate.runtime_records = 4U;
         candidate.runtime_write_work = count;
         candidate.text_length = candidate.commands.front().size();
@@ -197,11 +207,12 @@ std::optional<PayloadEncodingPlan> compact_pattern_plan(
     return best;
 }
 
+// Function: append_payload_writes
 bool append_payload_writes(const Operation& operation,
+                           const std::vector<std::uint8_t>& bytes,
                            EnhancedEncodedOption& encoded,
                            std::vector<std::string>& warnings,
                            std::string_view entry_name) {
-    const std::vector<std::uint8_t> bytes = operation_payload(operation);
     if (bytes.empty()) {
         warnings.push_back(std::string(entry_name) +
             ": EZ-Flash Enhanced E7 write has no representable payload");
@@ -240,6 +251,7 @@ bool append_payload_writes(const Operation& operation,
     return true;
 }
 
+// Function: append_action
 bool append_action(const Operation& operation,
                    EnhancedEncodedOption& encoded,
                    std::vector<std::string>& warnings,
@@ -250,10 +262,11 @@ bool append_action(const Operation& operation,
     if (operation.kind == OperationKind::Write) {
         const std::vector<std::uint8_t> bytes = operation_payload(operation);
         if (bytes.empty()) return append_payload_writes(
-            operation, encoded, warnings, entry_name);
+            operation, bytes, encoded, warnings, entry_name);
 
         if (repeat == 1U) {
-            return append_payload_writes(operation, encoded, warnings, entry_name);
+            return append_payload_writes(
+                operation, bytes, encoded, warnings, entry_name);
         }
 
         if (bytes.size() != 1U && bytes.size() != 2U && bytes.size() != 4U) {
@@ -374,6 +387,7 @@ bool append_action(const Operation& operation,
     return false;
 }
 
+// Function: append_rom_guards
 bool append_rom_guards(const Operation& operation,
                        EnhancedEncodedOption& encoded,
                        std::vector<std::string>& warnings,
@@ -396,6 +410,7 @@ bool append_rom_guards(const Operation& operation,
     return true;
 }
 
+// Function: append_runtime_condition_header
 bool append_runtime_condition_header(
     const Operation& operation,
     EnhancedEncodedOption& encoded,
@@ -468,6 +483,7 @@ bool append_runtime_condition_header(
     return true;
 }
 
+// Function: encode_range
 bool encode_range(const CheatEntry& entry,
                   std::size_t first,
                   std::size_t count,
@@ -564,6 +580,7 @@ bool encode_range(const CheatEntry& entry,
 
 } // namespace
 
+// Function: condition_key_for_kind
 std::string_view condition_key_for_kind(OperationKind kind) {
     switch (kind) {
     case OperationKind::IfEqual: return "IF";
@@ -576,18 +593,15 @@ std::string_view condition_key_for_kind(OperationKind kind) {
     }
 }
 
+// Function: operation_payload
 std::vector<std::uint8_t> operation_payload(const Operation& operation) {
-    if (!operation.byte_payload.empty()) return operation.byte_payload;
-    if (operation.width == 0U || operation.width > 4U) return {};
     std::vector<std::uint8_t> bytes;
-    bytes.reserve(operation.width);
-    for (std::uint8_t index = 0U; index < operation.width; ++index) {
-        bytes.push_back(static_cast<std::uint8_t>(
-            operation.value >> (index * 8U)));
-    }
+    bytes.reserve(operation_payload_size(operation));
+    append_operation_payload(operation, bytes);
     return bytes;
 }
 
+// Function: encode_enhanced_v4_option
 std::optional<EnhancedEncodedOption> encode_enhanced_v4_option(
     const CheatEntry& entry,
     std::vector<std::string>& warnings) {

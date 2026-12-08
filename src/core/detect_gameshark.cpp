@@ -6,6 +6,7 @@
 
 namespace gba::detect::internal {
 
+// Function: score_gameshark
 Candidate score_gameshark(const std::vector<Line88>& rows, Format format) {
     Candidate result;
     result.format = format;

@@ -15,6 +15,7 @@
 namespace gba::cli::detail {
 namespace {
 
+// Function: cli_format
 std::optional<std::string> cli_format(gba::detect::Format format) {
     switch (format) {
     case gba::detect::Format::FcdRaw:
@@ -37,17 +38,44 @@ std::optional<std::string> cli_format(gba::detect::Format format) {
     return std::nullopt;
 }
 
+// Function: emit_semantic_text
+void emit_semantic_text(std::ostream& output_stream,
+                        std::string_view text,
+                        const CheatDocument& document,
+                        const std::vector<std::string>& warnings,
+                        const gba::inline_notes::Options& options) {
+    if (warnings.empty()) {
+        output_stream << text;
+        return;
+    }
+    output_stream << gba::inline_notes::apply(
+        text, document, warnings, options);
+}
+
+// Function: emit_native_result
+int emit_native_result(const gba::output_modes::Result& result,
+                       std::ostream& output_stream,
+                       std::ostream& error_stream) {
+    if (!result.data.empty()) {
+        output_stream.write(
+            reinterpret_cast<const char*>(result.data.data()),
+            static_cast<std::streamsize>(result.data.size()));
+    }
+    print_warnings(result.warnings, error_stream);
+    return result.success ? 0 : 1;
+}
+
 } // namespace
 
+// Function: resolve_auto_format
 void resolve_auto_format(Options& options,
                          std::string_view input,
+                         const gba::cmp::NormalizedInput& cmp_input,
                          std::ostream& error_stream) {
     if (options.from != "auto") {
         return;
     }
 
-    const gba::cmp::NormalizedInput cmp_input =
-        gba::cmp::normalize_input(input);
     const gba::detect::Result detected = gba::detect::format(
         cmp_input.recognized ? cmp_input.text : input);
     const auto mapped = cli_format(detected.format);
@@ -66,6 +94,7 @@ void resolve_auto_format(Options& options,
                  << " confidence)\n";
 }
 
+// Function: is_direct_armax_transform
 bool is_direct_armax_transform(const Options& options) {
     return (options.from == "armax-raw" ||
             options.from == "armax-encrypted") &&
@@ -73,6 +102,7 @@ bool is_direct_armax_transform(const Options& options) {
             options.to == "armax-encrypted");
 }
 
+// Function: run_direct_armax_transform
 int run_direct_armax_transform(const Options& options,
                                std::string_view input,
                                std::ostream& output_stream,
@@ -81,7 +111,8 @@ int run_direct_armax_transform(const Options& options,
         input,
         options.from == "armax-encrypted",
         options.to == "armax-encrypted");
-    output_stream << gba::inline_notes::apply(
+    emit_semantic_text(
+        output_stream,
         result.text,
         gba::CheatDocument{},
         result.warnings,
@@ -90,9 +121,10 @@ int run_direct_armax_transform(const Options& options,
     return result.success ? 0 : 1;
 }
 
-CheatDocument parse_document(const Options& options, std::string_view input) {
-    const gba::cmp::NormalizedInput cmp_input =
-        gba::cmp::normalize_input(input);
+// Function: parse_document
+CheatDocument parse_document(const Options& options,
+                             std::string_view input,
+                             const gba::cmp::NormalizedInput& cmp_input) {
     const std::string_view semantic_input =
         cmp_input.recognized ? std::string_view(cmp_input.text) : input;
 
@@ -145,6 +177,7 @@ CheatDocument parse_document(const Options& options, std::string_view input) {
     return document;
 }
 
+// Function: export_document
 int export_document(const Options& options,
                     const CheatDocument& document,
                     std::ostream& output_stream,
@@ -157,26 +190,14 @@ int export_document(const Options& options,
         const auto result = gba::output_modes::export_document(
             native_document, gba::output_modes::Format::ArmaxDsc,
             native_options);
-        if (!result.data.empty()) {
-            output_stream.write(
-                reinterpret_cast<const char*>(result.data.data()),
-                static_cast<std::streamsize>(result.data.size()));
-        }
-        print_warnings(result.warnings, error_stream);
-        return result.success ? 0 : 1;
+        return emit_native_result(result, output_stream, error_stream);
     }
     if (options.to == "myboy-cht" || options.to == "myboy") {
         const CheatDocument native_document =
             gba::cmp::flatten_for_device_output(document);
         const auto result = gba::output_modes::export_document(
             native_document, gba::output_modes::Format::MyBoyCht);
-        if (!result.data.empty()) {
-            output_stream.write(
-                reinterpret_cast<const char*>(result.data.data()),
-                static_cast<std::streamsize>(result.data.size()));
-        }
-        print_warnings(result.warnings, error_stream);
-        return result.success ? 0 : 1;
+        return emit_native_result(result, output_stream, error_stream);
     }
     if (options.to == "ezflash-cht") {
         const CheatDocument native_document =
@@ -188,13 +209,7 @@ int export_document(const Options& options,
         const auto result = gba::output_modes::export_document(
             native_document, gba::output_modes::Format::EzFlashCht,
             native_options);
-        if (!result.data.empty()) {
-            output_stream.write(
-                reinterpret_cast<const char*>(result.data.data()),
-                static_cast<std::streamsize>(result.data.size()));
-        }
-        print_warnings(result.warnings, error_stream);
-        return result.success ? 0 : 1;
+        return emit_native_result(result, output_stream, error_stream);
     }
     if (options.to == "retroarch-cht" ||
         options.to == "libretro-cht" ||
@@ -203,26 +218,14 @@ int export_document(const Options& options,
             gba::cmp::flatten_for_device_output(document);
         const auto result = gba::output_modes::export_document(
             native_document, gba::output_modes::Format::LibretroCht);
-        if (!result.data.empty()) {
-            output_stream.write(
-                reinterpret_cast<const char*>(result.data.data()),
-                static_cast<std::streamsize>(result.data.size()));
-        }
-        print_warnings(result.warnings, error_stream);
-        return result.success ? 0 : 1;
+        return emit_native_result(result, output_stream, error_stream);
     }
     if (options.to == "mgba-cheats" || options.to == "mgba") {
         const CheatDocument native_document =
             gba::cmp::flatten_for_device_output(document);
         const auto result = gba::output_modes::export_document(
             native_document, gba::output_modes::Format::MgbaCheats);
-        if (!result.data.empty()) {
-            output_stream.write(
-                reinterpret_cast<const char*>(result.data.data()),
-                static_cast<std::streamsize>(result.data.size()));
-        }
-        print_warnings(result.warnings, error_stream);
-        return result.success ? 0 : 1;
+        return emit_native_result(result, output_stream, error_stream);
     }
     if (options.to == "mednafen-cht" || options.to == "mednafen") {
         const CheatDocument native_document =
@@ -233,26 +236,14 @@ int export_document(const Options& options,
         const auto result = gba::output_modes::export_document(
             native_document, gba::output_modes::Format::MednafenCht,
             native_options);
-        if (!result.data.empty()) {
-            output_stream.write(
-                reinterpret_cast<const char*>(result.data.data()),
-                static_cast<std::streamsize>(result.data.size()));
-        }
-        print_warnings(result.warnings, error_stream);
-        return result.success ? 0 : 1;
+        return emit_native_result(result, output_stream, error_stream);
     }
     if (options.to == "mister-gg") {
         const CheatDocument native_document =
             gba::cmp::flatten_for_device_output(document);
         const auto result = gba::output_modes::export_document(
             native_document, gba::output_modes::Format::MisterGg);
-        if (!result.data.empty()) {
-            output_stream.write(
-                reinterpret_cast<const char*>(result.data.data()),
-                static_cast<std::streamsize>(result.data.size()));
-        }
-        print_warnings(result.warnings, error_stream);
-        return result.success ? 0 : 1;
+        return emit_native_result(result, output_stream, error_stream);
     }
     if (options.to == "mister-zip" || options.to == "mister" ||
         options.to == "mister-gba") {
@@ -260,13 +251,7 @@ int export_document(const Options& options,
             gba::cmp::flatten_for_device_output(document);
         const auto result = gba::output_modes::export_document(
             native_document, gba::output_modes::Format::MisterZip);
-        if (!result.data.empty()) {
-            output_stream.write(
-                reinterpret_cast<const char*>(result.data.data()),
-                static_cast<std::streamsize>(result.data.size()));
-        }
-        print_warnings(result.warnings, error_stream);
-        return result.success ? 0 : 1;
+        return emit_native_result(result, output_stream, error_stream);
     }
     if (options.to == "vba-clt" || options.to == "clt") {
         const CheatDocument native_document =
@@ -274,13 +259,7 @@ int export_document(const Options& options,
         const auto result = gba::output_modes::export_document(
             native_document,
             gba::output_modes::Format::VisualBoyAdvanceClt);
-        if (!result.data.empty()) {
-            output_stream.write(
-                reinterpret_cast<const char*>(result.data.data()),
-                static_cast<std::streamsize>(result.data.size()));
-        }
-        print_warnings(result.warnings, error_stream);
-        return result.success ? 0 : 1;
+        return emit_native_result(result, output_stream, error_stream);
     }
     const CheatDocument device_document = options.to == "ez"
         ? gba::cmp::prepare_for_ezflash(document)
@@ -296,7 +275,8 @@ int export_document(const Options& options,
 
         const auto result =
             gba::codebreaker::export_document(device_document, export_options);
-        output_stream << gba::inline_notes::apply(
+        emit_semantic_text(
+            output_stream,
             result.text,
             device_document,
             result.warnings,
@@ -310,7 +290,8 @@ int export_document(const Options& options,
         export_options.encrypted = options.to == "gsa-encrypted";
         const auto result =
             gba::gameshark::export_document(device_document, export_options);
-        output_stream << gba::inline_notes::apply(
+        emit_semantic_text(
+            output_stream,
             result.text,
             device_document,
             result.warnings,
@@ -324,7 +305,8 @@ int export_document(const Options& options,
         export_options.encrypted = options.to == "armax-encrypted";
         const auto result =
             gba::armax::export_document(device_document, export_options);
-        output_stream << gba::inline_notes::apply(
+        emit_semantic_text(
+            output_stream,
             result.text,
             device_document,
             result.warnings,
@@ -348,7 +330,8 @@ int export_document(const Options& options,
         }
         const auto result =
             gba::xploder::export_document(device_document, export_options);
-        output_stream << gba::inline_notes::apply(
+        emit_semantic_text(
+            output_stream,
             result.text,
             device_document,
             result.warnings,
@@ -364,7 +347,8 @@ int export_document(const Options& options,
         export_options.combine_multiple_if_groups = true;
         const auto result =
             gba::ezflash::export_document(device_document, export_options);
-        output_stream << gba::inline_notes::apply(
+        emit_semantic_text(
+            output_stream,
             result.text,
             device_document,
             result.warnings,

@@ -1,7 +1,10 @@
 #include "gui/gui_state.hpp"
 
+#include "core/file_io.hpp"
+
 namespace gba::gui {
 
+// Function: read_binary_file
 bool read_binary_file(const std::wstring& path,
                       std::vector<std::uint8_t>& output) {
     std::ifstream input(std::filesystem::path(path), std::ios::binary);
@@ -28,32 +31,21 @@ bool read_binary_file(const std::wstring& path,
     return input.gcount() == static_cast<std::streamsize>(output.size());
 }
 
+// Function: write_file
 bool write_file(const std::wstring& path, std::string_view data) {
-    std::ofstream output(std::filesystem::path(path),
-                         std::ios::binary | std::ios::trunc);
-    if (!output) {
-        return false;
-    }
-    output.write(data.data(), static_cast<std::streamsize>(data.size()));
-    return static_cast<bool>(output);
+    return gba::file_io::write_file_atomically(std::filesystem::path(path), data);
 }
 
 
+// Function: write_binary_file
 bool write_binary_file(const std::wstring& path,
                        const std::vector<std::uint8_t>& data) {
-    std::ofstream output(std::filesystem::path(path),
-                         std::ios::binary | std::ios::trunc);
-    if (!output) {
-        return false;
-    }
-    if (!data.empty()) {
-        output.write(
-            reinterpret_cast<const char*>(data.data()),
-            static_cast<std::streamsize>(data.size()));
-    }
-    return static_cast<bool>(output);
+    const std::string_view bytes = data.empty() ? std::string_view{}
+        : std::string_view(reinterpret_cast<const char*>(data.data()), data.size());
+    return gba::file_io::write_file_atomically(std::filesystem::path(path), bytes);
 }
 
+// Function: parse_current_output_document
 gba::CheatDocument parse_current_output_document() {
     const std::string output = gba::text::cleanup_gamehacking_org_blocks(
         normalize_from_edit(get_window_text(g_output_edit)));
@@ -101,6 +93,7 @@ gba::CheatDocument parse_current_output_document() {
     return document;
 }
 
+// Function: md5_file
 std::optional<std::string> md5_file(const std::wstring& path) {
     BCRYPT_ALG_HANDLE algorithm = nullptr;
     BCRYPT_HASH_HANDLE hash = nullptr;
@@ -185,6 +178,7 @@ struct NativeSaveSpec {
     const wchar_t* default_name;
 };
 
+// Function: native_save_spec
 std::optional<NativeSaveSpec> native_save_spec(int command) {
     switch (command) {
     case ID_FILE_SAVE_EZFLASH_CHT:
@@ -248,6 +242,7 @@ std::optional<NativeSaveSpec> native_save_spec(int command) {
     }
 }
 
+// Function: show_native_save_warnings
 void show_native_save_warnings(
     const gba::output_modes::Result& result,
     std::wstring_view format_name) {
@@ -274,6 +269,7 @@ void show_native_save_warnings(
     set_status(L"Saved output with compatibility warnings.");
 }
 
+// Function: save_native_output
 void save_native_output(int command) {
     const auto spec = native_save_spec(command);
     if (!spec) {
@@ -378,6 +374,7 @@ void save_native_output(int command) {
 }
 
 
+// Function: gui_format_from_native_input
 std::optional<GuiFormat> gui_format_from_native_input(
     gba::native_input::InputFormat format) {
     switch (format) {
@@ -399,6 +396,7 @@ std::optional<GuiFormat> gui_format_from_native_input(
     return std::nullopt;
 }
 
+// Function: show_native_import_warnings
 void show_native_import_warnings(
     const gba::native_input::Result& imported) {
     if (imported.warnings.empty()) return;
@@ -419,6 +417,7 @@ void show_native_import_warnings(
                 MB_OK | MB_ICONWARNING);
 }
 
+// Function: load_input_path
 bool load_input_path(const std::wstring& path, bool dropped) {
     std::vector<std::uint8_t> bytes;
     if (!read_binary_file(path, bytes)) {
@@ -498,6 +497,7 @@ bool load_input_path(const std::wstring& path, bool dropped) {
     return true;
 }
 
+// Function: open_input_file
 void open_input_file() {
     std::vector<wchar_t> path(32768U, L'\0');
     OPENFILENAMEW dialog{};
@@ -519,6 +519,7 @@ void open_input_file() {
     load_input_path(path.data(), false);
 }
 
+// Function: save_output_file
 void save_output_file() {
     std::vector<wchar_t> path(32768U, L'\0');
     const std::wstring default_name = g_output_format == GuiFormat::EzFlash
@@ -549,6 +550,7 @@ void save_output_file() {
     set_status(L"Output saved.");
 }
 
+// Function: swap_input_output
 void swap_input_output() {
     const std::wstring old_input = get_window_text(g_input_edit);
     const std::wstring old_output = get_window_text(g_output_edit);
@@ -618,6 +620,7 @@ void swap_input_output() {
     maybe_auto_convert();
 }
 
+// Function: focused_edit_control
 HWND focused_edit_control() {
     const HWND focus = GetFocus();
     if (focus == g_input_edit ||
@@ -630,6 +633,7 @@ HWND focused_edit_control() {
     return g_last_code_editor ? g_last_code_editor : g_input_edit;
 }
 
+// Function: focused_code_editor
 HWND focused_code_editor() {
     const HWND focus = GetFocus();
     if (focus == g_input_edit || focus == g_output_edit) {
@@ -639,6 +643,7 @@ HWND focused_code_editor() {
     return g_last_code_editor ? g_last_code_editor : g_input_edit;
 }
 
+// Function: clear_focused_code_editor
 void clear_focused_code_editor() {
     HWND editor = focused_code_editor();
     SetWindowTextW(editor, L"");

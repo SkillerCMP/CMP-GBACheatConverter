@@ -1,4 +1,4 @@
-# GBA Cheat Converter v2.17 — CLI Command Reference
+# GBA Cheat Converter v2.18 — CLI Command Reference
 
 ## Executables
 

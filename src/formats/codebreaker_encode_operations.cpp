@@ -2,6 +2,7 @@
 
 namespace gba::codebreaker::detail {
 
+// Function: encode_regular_operation
 void encode_regular_operation(EncodeState& state,
                               const CheatEntry& entry,
                               std::size_t& operation_index,

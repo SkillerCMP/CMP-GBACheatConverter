@@ -17,6 +17,7 @@ struct OptimizedConditionBlock {
     std::size_t next_index = 0U;
 };
 
+// Function: condition_term_equal
 bool condition_term_equal(const ConditionTerm& left,
                           const ConditionTerm& right) {
     return left.address == right.address &&
@@ -24,6 +25,7 @@ bool condition_term_equal(const ConditionTerm& left,
            left.width == right.width;
 }
 
+// Function: exact_condition_terms
 std::vector<ConditionTerm> exact_condition_terms(const Operation& operation) {
     std::vector<ConditionTerm> terms;
     terms.reserve(1U + operation.condition_terms.size());
@@ -37,6 +39,7 @@ std::vector<ConditionTerm> exact_condition_terms(const Operation& operation) {
     return terms;
 }
 
+// Function: same_condition
 bool same_condition(const Operation& left, const Operation& right) {
     if (left.kind != right.kind ||
         left.encoding_hint != right.encoding_hint ||
@@ -48,13 +51,15 @@ bool same_condition(const Operation& left, const Operation& right) {
         return false;
     }
 
-    const auto left_terms = exact_condition_terms(left);
-    const auto right_terms = exact_condition_terms(right);
-    return left_terms.size() == right_terms.size() &&
-           std::equal(left_terms.begin(), left_terms.end(), right_terms.begin(),
-                      condition_term_equal);
+    return left.address == right.address &&
+           left.value == right.value &&
+           left.width == right.width &&
+           left.condition_terms.size() == right.condition_terms.size() &&
+           std::equal(left.condition_terms.begin(), left.condition_terms.end(),
+                      right.condition_terms.begin(), condition_term_equal);
 }
 
+// Function: simple_direct_write
 bool simple_direct_write(const Operation& operation) {
     if (operation.kind != OperationKind::Write ||
         operation.repeat > 1U ||
@@ -63,17 +68,17 @@ bool simple_direct_write(const Operation& operation) {
         return false;
     }
 
-    const auto bytes = operation_payload(operation);
-    if (bytes.empty()) return false;
+    const std::size_t payload_size = operation_payload_size(operation);
+    if (payload_size == 0U) return false;
     if (operation.address >
         std::numeric_limits<std::uint32_t>::max() -
-            static_cast<std::uint32_t>(bytes.size() - 1U)) {
+            static_cast<std::uint32_t>(payload_size - 1U)) {
         return false;
     }
 
     const auto first = compact_write_address(operation.address);
     if (!first) return false;
-    for (std::size_t offset = 1U; offset < bytes.size(); ++offset) {
+    for (std::size_t offset = 1U; offset < payload_size; ++offset) {
         const auto current = compact_write_address(
             operation.address + static_cast<std::uint32_t>(offset));
         if (!current || *current != *first + offset) {
@@ -83,11 +88,12 @@ bool simple_direct_write(const Operation& operation) {
     return true;
 }
 
+// Function: write_overlaps_condition
 bool write_overlaps_condition(const Operation& operation,
                               const ConditionTerm& term) {
-    const auto bytes = operation_payload(operation);
+    const std::size_t payload_size = operation_payload_size(operation);
     for (std::size_t write_offset = 0U;
-         write_offset < bytes.size(); ++write_offset) {
+         write_offset < payload_size; ++write_offset) {
         const auto write_address = compact_write_address(
             operation.address + static_cast<std::uint32_t>(write_offset));
         if (!write_address) return true;
@@ -103,6 +109,7 @@ bool write_overlaps_condition(const Operation& operation,
     return false;
 }
 
+// Function: branch_preserves_condition
 bool branch_preserves_condition(
     const std::vector<Operation>& operations,
     const std::vector<ConditionTerm>& terms) {
@@ -120,6 +127,7 @@ bool branch_preserves_condition(
     return true;
 }
 
+// Function: merged_write
 Operation merged_write(const std::vector<Operation>& source,
                        std::size_t first,
                        std::size_t count) {
@@ -138,9 +146,7 @@ Operation merged_write(const std::vector<Operation>& source,
     merged.encoding_auxiliary = 0U;
 
     for (std::size_t index = 0U; index < count; ++index) {
-        const auto bytes = operation_payload(source[first + index]);
-        merged.byte_payload.insert(merged.byte_payload.end(),
-                                   bytes.begin(), bytes.end());
+        append_operation_payload(source[first + index], merged.byte_payload);
     }
 
     if (merged.byte_payload.size() == 1U ||
@@ -155,6 +161,7 @@ Operation merged_write(const std::vector<Operation>& source,
     return merged;
 }
 
+// Function: merge_adjacent_writes
 std::vector<Operation> merge_adjacent_writes(
     const std::vector<Operation>& operations) {
     std::vector<Operation> result;
@@ -173,7 +180,7 @@ std::vector<Operation> merge_adjacent_writes(
             operations[index].address);
         std::uint64_t next_address = first_compact
             ? static_cast<std::uint64_t>(*first_compact) +
-                  operation_payload(operations[index]).size()
+                  operation_payload_size(operations[index])
             : std::numeric_limits<std::uint64_t>::max();
         while (index + count < operations.size() &&
                simple_direct_write(operations[index + count])) {
@@ -182,8 +189,7 @@ std::vector<Operation> merge_adjacent_writes(
             if (!current || next_address != *current) {
                 break;
             }
-            next_address += operation_payload(
-                operations[index + count]).size();
+            next_address += operation_payload_size(operations[index + count]);
             ++count;
         }
 
@@ -198,6 +204,16 @@ bool optimize_range(const std::vector<Operation>& source,
                     std::size_t count,
                     std::vector<Operation>& output);
 
+// Function: branch_uses_write_bank
+bool branch_uses_write_bank(const std::vector<Operation>& operations,
+                            std::uint32_t bank) {
+    return std::all_of(operations.begin(), operations.end(),
+        [bank](const Operation& operation) {
+            return (operation.address & 0xFF000000U) == bank;
+        });
+}
+
+// Function: optimize_condition_block
 bool optimize_condition_block(const std::vector<Operation>& source,
                               std::size_t index,
                               std::size_t end,
@@ -227,6 +243,7 @@ bool optimize_condition_block(const std::vector<Operation>& source,
     return true;
 }
 
+// Function: mergeable_condition_block
 bool mergeable_condition_block(const OptimizedConditionBlock& block) {
     if (block.condition.condition_has_else ||
         !block.false_operations.empty() ||
@@ -244,6 +261,7 @@ bool mergeable_condition_block(const OptimizedConditionBlock& block) {
     return branch_preserves_condition(block.true_operations, terms);
 }
 
+// Function: append_condition_block
 void append_condition_block(const OptimizedConditionBlock& block,
                             std::vector<Operation>& output) {
     Operation condition = block.condition;
@@ -258,6 +276,7 @@ void append_condition_block(const OptimizedConditionBlock& block,
                   block.false_operations.end());
 }
 
+// Function: optimize_range
 bool optimize_range(const std::vector<Operation>& source,
                     std::size_t first,
                     std::size_t count,
@@ -286,6 +305,10 @@ bool optimize_range(const std::vector<Operation>& source,
 
         if (mergeable_condition_block(block)) {
             const auto terms = exact_condition_terms(block.condition);
+            const std::uint32_t bank =
+                block.true_operations.front().address & 0xFF000000U;
+            bool defer_remerge =
+                branch_uses_write_bank(block.true_operations, bank);
             std::size_t scan = block.next_index;
             while (scan < end && is_condition(source[scan].kind)) {
                 OptimizedConditionBlock candidate;
@@ -296,11 +319,19 @@ bool optimize_range(const std::vector<Operation>& source,
                                                 terms)) {
                     break;
                 }
+                if (defer_remerge &&
+                    !branch_uses_write_bank(candidate.true_operations, bank)) {
+                    block.true_operations = merge_adjacent_writes(
+                        block.true_operations);
+                    defer_remerge = false;
+                }
                 block.true_operations.insert(block.true_operations.end(),
                                              candidate.true_operations.begin(),
                                              candidate.true_operations.end());
-                block.true_operations = merge_adjacent_writes(
-                    block.true_operations);
+                if (!defer_remerge) {
+                    block.true_operations = merge_adjacent_writes(
+                        block.true_operations);
+                }
                 block.next_index = candidate.next_index;
                 scan = candidate.next_index;
             }
@@ -318,6 +349,7 @@ bool optimize_range(const std::vector<Operation>& source,
 
 } // namespace
 
+// Function: optimize_enhanced_v4_entry
 CheatEntry optimize_enhanced_v4_entry(const CheatEntry& entry) {
     CheatEntry optimized = entry;
     std::vector<Operation> operations;

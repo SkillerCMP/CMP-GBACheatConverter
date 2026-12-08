@@ -2,6 +2,7 @@
 
 namespace gba::gui {
 
+// Function: utf8_to_wide
 std::wstring utf8_to_wide(std::string_view input) {
     if (input.empty()) {
         return {};
@@ -29,6 +30,7 @@ std::wstring utf8_to_wide(std::string_view input) {
     return result;
 }
 
+// Function: wide_to_utf8
 std::string wide_to_utf8(std::wstring_view input) {
     if (input.empty()) {
         return {};
@@ -47,31 +49,14 @@ std::string wide_to_utf8(std::wstring_view input) {
     return result;
 }
 
-std::vector<std::string> command_line_arguments() {
-    int argument_count = 0;
-    LPWSTR* wide_arguments = CommandLineToArgvW(
-        GetCommandLineW(), &argument_count);
-    if (!wide_arguments) {
-        return {};
-    }
-
-    std::vector<std::string> arguments;
-    if (argument_count > 1) {
-        arguments.reserve(static_cast<std::size_t>(argument_count - 1));
-    }
-    for (int index = 1; index < argument_count; ++index) {
-        arguments.push_back(wide_to_utf8(wide_arguments[index]));
-    }
-    LocalFree(wide_arguments);
-    return arguments;
-}
-
 namespace {
 
+// Function: valid_handle
 bool valid_handle(HANDLE handle) {
     return handle != nullptr && handle != INVALID_HANDLE_VALUE;
 }
 
+// Function: redirected_handle
 bool redirected_handle(HANDLE handle) {
     if (!valid_handle(handle)) {
         return false;
@@ -84,6 +69,7 @@ bool redirected_handle(HANDLE handle) {
     return type == FILE_TYPE_DISK || type == FILE_TYPE_PIPE;
 }
 
+// Function: duplicate_redirected_standard_handle
 HANDLE duplicate_redirected_standard_handle(DWORD standard_handle) {
     const HANDLE source = GetStdHandle(standard_handle);
     if (!redirected_handle(source)) {
@@ -99,6 +85,7 @@ HANDLE duplicate_redirected_standard_handle(DWORD standard_handle) {
     return duplicate;
 }
 
+// Function: bind_crt_stream
 bool bind_crt_stream(FILE* stream, DWORD standard_handle, int open_flags) {
     const HANDLE source = GetStdHandle(standard_handle);
     if (!valid_handle(source)) {
@@ -126,6 +113,7 @@ bool bind_crt_stream(FILE* stream, DWORD standard_handle, int open_flags) {
 
 } // namespace
 
+// Function: prepare_cli_standard_streams
 void prepare_cli_standard_streams() {
     // GUI-subsystem executables can lose redirected handles when attaching to
     // their parent console. Preserve file/pipe handles first, then restore
@@ -174,6 +162,7 @@ void prepare_cli_standard_streams() {
     std::cerr.clear();
 }
 
+// Function: normalize_for_edit
 std::wstring normalize_for_edit(std::string_view input) {
     const std::string formatted =
         gba::text::cleanup_gamehacking_org_blocks(input);
@@ -181,10 +170,12 @@ std::wstring normalize_for_edit(std::string_view input) {
         gba::text::normalize_newlines_crlf(formatted));
 }
 
+// Function: normalize_wide_for_edit
 std::wstring normalize_wide_for_edit(std::wstring_view input) {
     return normalize_for_edit(wide_to_utf8(input));
 }
 
+// Function: normalize_from_edit
 std::string normalize_from_edit(std::wstring_view input) {
     std::wstring normalized;
     normalized.reserve(input.size());
@@ -201,6 +192,7 @@ std::string normalize_from_edit(std::wstring_view input) {
     return wide_to_utf8(normalized);
 }
 
+// Function: get_window_text
 std::wstring get_window_text(HWND control) {
     const int length = GetWindowTextLengthW(control);
     if (length <= 0) {
@@ -212,11 +204,13 @@ std::wstring get_window_text(HWND control) {
     return text;
 }
 
+// Function: set_editor_text
 void set_editor_text(HWND editor, std::string_view text) {
     const std::wstring normalized = normalize_for_edit(text);
     SetWindowTextW(editor, normalized.c_str());
 }
 
+// Function: paste_normalized_clipboard
 bool paste_normalized_clipboard(HWND editor) {
     if (!OpenClipboard(editor)) {
         return false;
@@ -251,6 +245,7 @@ bool paste_normalized_clipboard(HWND editor) {
     return true;
 }
 
+// Function: code_editor_proc
 LRESULT CALLBACK code_editor_proc(HWND window,
                                   UINT message,
                                   WPARAM wparam,
@@ -277,10 +272,12 @@ LRESULT CALLBACK code_editor_proc(HWND window,
         original, window, message, wparam, lparam);
 }
 
+// Function: set_status
 void set_status(std::wstring_view status) {
     SetWindowTextW(g_status, std::wstring(status).c_str());
 }
 
+// Function: executable_directory
 std::wstring executable_directory() {
     std::wstring path(32768, L'\0');
     const DWORD length = GetModuleFileNameW(
@@ -293,11 +290,13 @@ std::wstring executable_directory() {
     return slash == std::wstring::npos ? L"." : path.substr(0, slash);
 }
 
+// Function: parse_seed_edit
 std::optional<gba::codebreaker::Seed> parse_seed_edit(HWND edit) {
     return gba::codebreaker::parse_seed_text(
         wide_to_utf8(get_window_text(edit)));
 }
 
+// Function: format_seed_wide
 std::wstring format_seed_wide(gba::codebreaker::Seed seed) {
     return utf8_to_wide(gba::codebreaker::format_seed(seed));
 }

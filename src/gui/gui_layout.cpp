@@ -2,6 +2,7 @@
 
 namespace gba::gui {
 
+// Function: layout_controls
 void layout_controls(int width, int height) {
     if (width <= 0 || height <= 0) {
         return;
@@ -88,6 +89,7 @@ void layout_controls(int width, int height) {
                  RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
 
+// Function: splitter_center
 int splitter_center(HWND window) {
     RECT client{};
     GetClientRect(window, &client);
@@ -96,6 +98,7 @@ int splitter_center(HWND window) {
     return margin + static_cast<int>(usable_width * g_split_ratio);
 }
 
+// Function: update_splitter_from_x
 void update_splitter_from_x(int x) {
     RECT client{};
     GetClientRect(g_main, &client);

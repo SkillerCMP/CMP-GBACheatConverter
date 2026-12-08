@@ -5,6 +5,7 @@
 #include "crypto/tea.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -20,13 +21,15 @@ using internal::score_armax;
 using internal::score_gameshark;
 using internal::starts_with;
 
+// Function: format
 Result format(std::string_view input) {
     Result result;
     const auto lines = text::split_lines(input);
 
-    std::vector<std::string> nonempty;
+    bool saw_nonempty = false;
     std::vector<Line88> rows88;
-    std::vector<std::string> rows84;
+    std::size_t row84_count = 0U;
+    bool first_row84_is_seed = false;
     int ez_rows = 0;
 
     for (const std::string& raw : lines) {
@@ -34,9 +37,15 @@ Result format(std::string_view input) {
         if (line.empty()) {
             continue;
         }
-        nonempty.push_back(line);
+        saw_nonempty = true;
         if (text::is_code_line_8x4(line)) {
-            rows84.push_back(line);
+            if (row84_count == 0U) {
+                const auto first = text::parse_hex_u32(
+                    std::string_view(line).substr(0U, 8U));
+                first_row84_is_seed =
+                    first && ((*first >> 28U) == 0x9U);
+            }
+            ++row84_count;
         } else if (const auto parsed = parse_8x8(line)) {
             rows88.push_back(*parsed);
         }
@@ -69,7 +78,7 @@ Result format(std::string_view input) {
         }
     }
 
-    if (nonempty.empty()) {
+    if (!saw_nonempty) {
         result.reasons.push_back("input is empty");
         return result;
     }
@@ -82,19 +91,18 @@ Result format(std::string_view input) {
         return result;
     }
 
-    if (!rows84.empty() && !rows88.empty()) {
+    if (row84_count != 0U && !rows88.empty()) {
         result.reasons.push_back("input mixes 8+4 and 8+8 code rows");
         return result;
     }
 
-    if (!rows84.empty()) {
-        const auto first = text::parse_hex_u32(rows84.front().substr(0, 8));
-        const bool seed = first && ((*first >> 28U) == 0x9U);
+    if (row84_count != 0U) {
+        const bool seed = first_row84_is_seed;
         result.format = seed ? Format::FcdEncrypted : Format::FcdRaw;
-        result.confidence = rows84.size() >= 2U
+        result.confidence = row84_count >= 2U
             ? Confidence::High
             : Confidence::Medium;
-        result.score = static_cast<int>(rows84.size()) * 12 + (seed ? 8 : 0);
+        result.score = static_cast<int>(row84_count) * 12 + (seed ? 8 : 0);
         result.reasons.push_back("found Future Console Design 8+4 code rows");
         if (seed) {
             result.reasons.push_back("first code row is a plaintext 9-type cipher seed");

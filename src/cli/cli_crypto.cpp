@@ -10,6 +10,7 @@
 namespace gba::cli::detail {
 namespace {
 
+// Function: crypt_8x8
 std::string crypt_8x8(std::string_view input,
                       const gba::crypto::TeaKey& key,
                       bool encrypt) {
@@ -45,6 +46,7 @@ std::string crypt_8x8(std::string_view input,
 
 } // namespace
 
+// Function: run_crypto
 int run_crypto(const Options& options,
                std::string_view input,
                std::ostream& output_stream) {

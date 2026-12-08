@@ -61,10 +61,4 @@ Result import_ezflash(std::string_view filename, std::string_view text);
 Result import_mister(std::string_view filename,
                      const std::vector<std::uint8_t>& data);
 
-bool looks_like_myboy(std::string_view text);
-bool looks_like_mgba(std::string_view text);
-bool looks_like_libretro(std::string_view text);
-bool looks_like_mednafen(std::string_view text);
-bool looks_like_ezflash(std::string_view text);
-
 } // namespace gba::native_input::detail

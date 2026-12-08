@@ -1,3 +1,4 @@
+// Function: main
 #include "cli/cli_app.hpp"
 
 #include <iostream>

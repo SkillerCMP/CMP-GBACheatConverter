@@ -7,6 +7,7 @@
 
 namespace gba::cli::detail {
 
+// Function: list_formats
 void list_formats(std::ostream& output_stream) {
     output_stream
         << "Semantic text formats (input/output):\n"
@@ -35,6 +36,7 @@ void list_formats(std::ostream& output_stream) {
         << "  auto, native\n";
 }
 
+// Function: usage
 void usage(std::ostream& error_stream, std::string_view program_name) {
     error_stream
         << "GBA Cheat Converter v" GBA_CHEAT_VERSION "\n\n"
@@ -69,6 +71,7 @@ void usage(std::ostream& error_stream, std::string_view program_name) {
            "--encrypt|--decrypt file\n";
 }
 
+// Function: parse_arguments
 Options parse_arguments(const std::vector<std::string>& arguments) {
     Options options;
 

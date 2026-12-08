@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <optional>
 #include <string>
@@ -112,6 +113,7 @@ constexpr std::int32_t kMasterCode = 112;
 
 using VbaRecord = vba_clt::Record;
 
+// Function: make_record
 VbaRecord make_record(std::int32_t family,
                       std::int32_t size,
                       std::uint32_t raw_address,
@@ -130,31 +132,34 @@ VbaRecord make_record(std::int32_t family,
     return record;
 }
 
+// Function: previous_has_cba_data
 bool previous_has_cba_data(const std::vector<VbaRecord>& records) {
     if (records.empty()) return false;
     return records.back().size == kCbaSlideCode ||
            records.back().size == kCbaSuper;
 }
 
+// Function: cba_super_data_lines
 std::uint32_t cba_super_data_lines(std::uint32_t value) {
     return (((value - 1U) & 0xFFFFU) / 3U) + 1U;
 }
 
+// Function: append_cba_records
 bool append_cba_records(const Lines8x4& lines,
                         std::string_view name,
                         std::vector<VbaRecord>& records) {
     std::uint32_t super_remaining = 0U;
+    const std::string description = single_line_name(name);
     for (const auto& line : lines) {
         const std::uint32_t raw_address = line.first;
         const std::uint32_t raw_value = line.second;
-        const std::string code_string =
+        std::string code_string =
             text::hex(raw_address, 8U) + " " + text::hex(raw_value, 4U);
-        const std::string description = single_line_name(name);
 
         if (previous_has_cba_data(records) || super_remaining > 0U) {
             records.push_back(make_record(
                 512, kUnknownCode, raw_address, raw_address, raw_value,
-                code_string, description));
+                std::move(code_string), description));
             if (super_remaining > 0U) --super_remaining;
             continue;
         }
@@ -231,11 +236,12 @@ bool append_cba_records(const Lines8x4& lines,
         }
         records.push_back(make_record(
             512, size, raw_address, address, value,
-            code_string, description));
+            std::move(code_string), description));
     }
     return super_remaining == 0U;
 }
 
+// Function: par_v3_size
 std::int32_t par_v3_size(std::uint32_t type) {
     switch (type) {
     case 0x04U: return kGsa8BitIfTrue;
@@ -316,24 +322,25 @@ std::int32_t par_v3_size(std::uint32_t type) {
     }
 }
 
+// Function: append_par_v3_records
 bool append_par_v3_records(const Lines8x8& raw_lines,
                            const Lines8x8& encrypted_lines,
                            std::string_view name,
                            std::vector<VbaRecord>& records) {
     if (raw_lines.size() != encrypted_lines.size()) return false;
+    const std::string description = single_line_name(name);
     for (std::size_t index = 0U; index < raw_lines.size(); ++index) {
         const std::uint32_t raw_address = raw_lines[index].first;
         const std::uint32_t raw_value = raw_lines[index].second;
-        const std::string code_string =
+        std::string code_string =
             text::hex(encrypted_lines[index].first, 8U) +
             text::hex(encrypted_lines[index].second, 8U);
-        const std::string description = single_line_name(name);
         const std::uint32_t mcode = (raw_address >> 24U) & 0xFFU;
         if ((mcode & 0xFEU) == 0xC4U) {
             records.push_back(make_record(
                 257, kMasterCode, raw_address,
                 (raw_address & 0x01FFFFFFU) | 0x08000000U,
-                raw_value, code_string, description));
+                raw_value, std::move(code_string), description));
             continue;
         }
 
@@ -386,7 +393,7 @@ bool append_par_v3_records(const Lines8x8& raw_lines,
 
         records.push_back(make_record(
             257, size, raw_address, address, value,
-            code_string, description));
+            std::move(code_string), description));
     }
     return true;
 }
@@ -394,13 +401,17 @@ bool append_par_v3_records(const Lines8x8& raw_lines,
 
 } // namespace
 
+// Function: export_vba_clt
 Result export_vba_clt(const CheatDocument& document) {
     Result result;
     std::vector<VbaRecord> records;
+    records.reserve(std::min(document.entries.size(), vba_clt::kMaximumRecords));
+    std::vector<VbaRecord> converted;
     for (const CheatEntry& entry : document.entries) {
-        std::vector<VbaRecord> converted;
+        converted.clear();
         bool represented = false;
         if (const auto fcd = exact_fcd(entry)) {
+            converted.reserve(fcd->size());
             represented = append_cba_records(*fcd, entry.name, converted);
         }
         if (!represented) {
@@ -408,6 +419,7 @@ Result export_vba_clt(const CheatDocument& document) {
             const auto raw = exact_armax(entry, false);
             const auto encrypted = exact_armax(entry, true);
             if (raw && encrypted) {
+                converted.reserve(raw->size());
                 represented = append_par_v3_records(
                     *raw, *encrypted, entry.name, converted);
             }
@@ -424,7 +436,9 @@ Result export_vba_clt(const CheatDocument& document) {
         }
         result.exported_records += converted.size();
         ++result.exported_entries;
-        records.insert(records.end(), converted.begin(), converted.end());
+        records.insert(records.end(),
+                       std::make_move_iterator(converted.begin()),
+                       std::make_move_iterator(converted.end()));
     }
 
     result.data = vba_clt::encode_current(records);

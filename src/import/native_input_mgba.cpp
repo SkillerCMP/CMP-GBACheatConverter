@@ -15,6 +15,7 @@
 namespace gba::native_input::detail {
 namespace {
 
+// Function: all_8x4
 bool all_8x4(const std::vector<std::string>& lines) {
     return !lines.empty() && std::all_of(
         lines.begin(), lines.end(), [](const std::string& line) {
@@ -22,6 +23,7 @@ bool all_8x4(const std::vector<std::string>& lines) {
         });
 }
 
+// Function: all_8x8
 bool all_8x8(const std::vector<std::string>& lines) {
     return !lines.empty() && std::all_of(
         lines.begin(), lines.end(), [](const std::string& line) {
@@ -29,6 +31,7 @@ bool all_8x8(const std::vector<std::string>& lines) {
         });
 }
 
+// Function: is_vba_line
 bool is_vba_line(std::string_view raw) {
     const std::string line = text::trim(raw);
     if (line.size() != 11U && line.size() != 13U && line.size() != 17U) {
@@ -41,6 +44,7 @@ bool is_vba_line(std::string_view raw) {
                .has_value();
 }
 
+// Function: all_vba
 bool all_vba(const std::vector<std::string>& lines) {
     return !lines.empty() && std::all_of(
         lines.begin(), lines.end(), [](const std::string& line) {
@@ -48,12 +52,14 @@ bool all_vba(const std::vector<std::string>& lines) {
         });
 }
 
+// Function: joined_lines
 std::string joined_lines(const std::vector<std::string>& lines) {
     std::ostringstream out;
     for (const std::string& line : lines) out << text::trim(line) << '\n';
     return out.str();
 }
 
+// Function: family_format
 std::optional<InputFormat> family_format(MgbaCodeFamily family) {
     switch (family) {
     case MgbaCodeFamily::AutoDetect: return std::nullopt;
@@ -69,6 +75,7 @@ std::optional<InputFormat> family_format(MgbaCodeFamily family) {
     return std::nullopt;
 }
 
+// Function: auto_8x8_format
 std::optional<InputFormat> auto_8x8_format(
     const std::vector<std::string>& lines) {
     const detect::Result detected = detect::format(joined_lines(lines));
@@ -86,6 +93,7 @@ std::optional<InputFormat> auto_8x8_format(
     }
 }
 
+// Function: resolved_family
 MgbaCodeFamily resolved_family(InputFormat format) {
     switch (format) {
     case InputFormat::GameSharkEncrypted:
@@ -101,6 +109,7 @@ MgbaCodeFamily resolved_family(InputFormat format) {
     }
 }
 
+// Function: parse_vba_lines
 CheatDocument parse_vba_lines(const mgba_cheats::Record& record) {
     CheatDocument document;
     CheatEntry entry;
@@ -138,6 +147,7 @@ struct ParsedRecord {
     std::optional<NativeEntry> semantic;
 };
 
+// Function: parse_record
 ParsedRecord parse_record(const mgba_cheats::Record& source,
                           std::vector<std::string>& warnings) {
     ParsedRecord result;
@@ -221,6 +231,7 @@ ParsedRecord parse_record(const mgba_cheats::Record& source,
 
 } // namespace
 
+// Function: import_mgba
 Result import_mgba(std::string_view filename, std::string_view text_value) {
     const std::string source_name = "mGBA .cheats";
     const bool extension_hint = filename_extension(filename) == ".cheats";

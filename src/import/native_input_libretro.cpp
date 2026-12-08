@@ -15,6 +15,7 @@
 namespace gba::native_input::detail {
 namespace {
 
+// Function: metadata_from_record
 RetroArchCheatMetadata metadata_from_record(
     const retroarch_cht::Record& record) {
     RetroArchCheatMetadata metadata;
@@ -39,6 +40,7 @@ RetroArchCheatMetadata metadata_from_record(
     return metadata;
 }
 
+// Function: byte_swap
 std::uint32_t byte_swap(std::uint32_t value, std::uint8_t width) {
     if (width == 2U) {
         return ((value & 0x00FFU) << 8U) |
@@ -53,6 +55,7 @@ std::uint32_t byte_swap(std::uint32_t value, std::uint8_t width) {
     return value;
 }
 
+// Function: split_core_code
 std::vector<std::string> split_core_code(std::string_view code) {
     std::vector<std::string> rows;
     const std::string normalized = text::normalize_newlines_lf(code);
@@ -75,6 +78,7 @@ std::vector<std::string> split_core_code(std::string_view code) {
     return rows;
 }
 
+// Function: import_core_record
 CheatEntry import_core_record(const retroarch_cht::Record& record,
                               std::size_t index,
                               std::vector<std::string>& warnings) {
@@ -122,6 +126,7 @@ CheatEntry import_core_record(const retroarch_cht::Record& record,
     return entry;
 }
 
+// Function: native_width
 std::optional<std::uint8_t> native_width(std::uint32_t search_size) {
     if (search_size == 3U) return std::uint8_t{1U};
     if (search_size == 4U) return std::uint8_t{2U};
@@ -129,6 +134,7 @@ std::optional<std::uint8_t> native_width(std::uint32_t search_size) {
     return std::nullopt;
 }
 
+// Function: import_memory_record
 CheatEntry import_memory_record(const retroarch_cht::Record& record,
                                 std::size_t index,
                                 std::vector<std::string>& warnings) {
@@ -224,6 +230,7 @@ CheatEntry import_memory_record(const retroarch_cht::Record& record,
 
 } // namespace
 
+// Function: import_libretro
 Result import_libretro(std::string_view, std::string_view text_value) {
     const std::string source_name = "Libretro / RetroArch .cht";
     const retroarch_cht::ParseResult parsed = retroarch_cht::parse(text_value);

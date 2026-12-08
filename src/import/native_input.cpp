@@ -18,6 +18,7 @@ struct Candidate {
     int score = 0;
 };
 
+// Function: confidence_from_score
 DetectionConfidence confidence_from_score(int score) {
     if (score >= 100) return DetectionConfidence::Exact;
     if (score >= 95) return DetectionConfidence::High;
@@ -26,10 +27,12 @@ DetectionConfidence confidence_from_score(int score) {
     return DetectionConfidence::None;
 }
 
+// Function: set_confidence
 void set_confidence(Result& result, DetectionConfidence confidence) {
     result.detection_confidence = confidence;
 }
 
+// Function: add_candidate
 void add_candidate(std::vector<Candidate>& candidates,
                    Result result,
                    int score) {
@@ -38,6 +41,7 @@ void add_candidate(std::vector<Candidate>& candidates,
     candidates.push_back({std::move(result), score});
 }
 
+// Function: choose_text_candidate
 Result choose_text_candidate(std::string_view filename,
                              std::string_view extension,
                              std::string_view text_value) {
@@ -87,7 +91,7 @@ Result choose_text_candidate(std::string_view filename,
         return ambiguous;
     }
 
-    Result selected = best.result;
+    Result selected = std::move(candidates.front().result);
     for (std::size_t index = 1U; index < candidates.size(); ++index) {
         const SourceFormat competing =
             candidates[index].result.source_format;
@@ -106,6 +110,7 @@ Result choose_text_candidate(std::string_view filename,
 
 } // namespace
 
+// Function: import_file
 Result import_file(std::string_view filename,
                    const std::vector<std::uint8_t>& data) {
     const std::string extension = detail::filename_extension(filename);
@@ -172,6 +177,7 @@ Result import_file(std::string_view filename,
     return {};
 }
 
+// Function: source_format_name
 std::string_view source_format_name(SourceFormat format) {
     switch (format) {
     case SourceFormat::Unknown: return "Unknown";
@@ -188,6 +194,7 @@ std::string_view source_format_name(SourceFormat format) {
     return "Unknown";
 }
 
+// Function: source_format_cli_name
 std::string_view source_format_cli_name(SourceFormat format) {
     switch (format) {
     case SourceFormat::Unknown: return "unknown";
@@ -203,6 +210,7 @@ std::string_view source_format_cli_name(SourceFormat format) {
     return "unknown";
 }
 
+// Function: confidence_name
 std::string_view confidence_name(DetectionConfidence confidence) {
     switch (confidence) {
     case DetectionConfidence::None: return "none";
@@ -214,6 +222,7 @@ std::string_view confidence_name(DetectionConfidence confidence) {
     return "none";
 }
 
+// Function: input_format_name
 std::string_view input_format_name(InputFormat format) {
     switch (format) {
     case InputFormat::FcdRaw:

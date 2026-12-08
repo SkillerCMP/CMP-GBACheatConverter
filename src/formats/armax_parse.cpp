@@ -11,6 +11,7 @@
 
 namespace gba::armax::detail {
 
+// Function: parse_document
 CheatDocument parse_document(std::string_view input, const ParseOptions& options) {
     CheatDocument document;
     CheatEntry* current = nullptr;
@@ -89,6 +90,21 @@ CheatDocument parse_document(std::string_view input, const ParseOptions& options
 
         if (pending.kind != PendingKind::None) {
             if (pending.kind == PendingKind::Fill) {
+                const std::uint32_t repeat =
+                    (decoded.op2 >> 16U) & 0xFFU;
+                if (repeat == 0U) {
+                    RawLine combined = decoded;
+                    combined.source_line = pending.source_line;
+                    combined.source_text = pending.source_text;
+                    // Preserve the controlled operation's slot: dropping it
+                    // would move a next-one/next-two condition to later writes.
+                    add_unsupported(
+                        *current, document, combined,
+                        pending.address, decoded.op1, pending.width,
+                        "zero-count slide performs no writes and has no cross-format representation");
+                    pending = {};
+                    continue;
+                }
                 Operation operation;
                 operation.kind = OperationKind::Write;
                 operation.address = pending.address;
@@ -98,8 +114,9 @@ CheatDocument parse_document(std::string_view input, const ParseOptions& options
                 operation.value_step =
                     static_cast<std::int32_t>(
                         (decoded.op2 >> 24U) & 0xFFU);
-                operation.repeat =
-                    ((decoded.op2 >> 16U) & 0xFFU) + 1U;
+                // Two-line slides store the literal count. Only ordinary
+                // narrow assignment/fill rows encode the count minus one.
+                operation.repeat = repeat;
                 operation.address_step =
                     static_cast<std::int32_t>(
                         (decoded.op2 & 0xFFFFU) * pending.width);

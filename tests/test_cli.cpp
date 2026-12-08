@@ -6,8 +6,8 @@
 namespace gba::tests {
 
 void test_release_version() {
-    require(std::string(GBA_CHEAT_VERSION) == "2.17",
-            "Configured release version is not v2.17");
+    require(std::string(GBA_CHEAT_VERSION) == "2.18",
+            "Configured release version is not v2.18");
 }
 
 void test_embedded_cli_runner() {
@@ -19,7 +19,7 @@ void test_embedded_cli_runner() {
             {"--version"}, input, output, error,
             "GbaCheatConverter.exe");
         require(result == 0 &&
-                    output.str() == "GBA Cheat Converter v2.17\n" &&
+                    output.str() == "GBA Cheat Converter v2.18\n" &&
                     error.str().empty(),
                 "Embedded GUI CLI version mode failed");
     }

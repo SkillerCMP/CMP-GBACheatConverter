@@ -8,6 +8,7 @@
 
 namespace gba::text {
 
+std::string_view trim_view(std::string_view value);
 std::string trim(std::string_view value);
 std::string strip_utf8_bom(std::string_view value);
 

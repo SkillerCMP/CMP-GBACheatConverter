@@ -12,6 +12,7 @@
 namespace gba::native_input::detail {
 namespace {
 
+// Function: condition_kind
 OperationKind condition_kind(mednafen_cht::ConditionOperator operation) {
     using Operator = mednafen_cht::ConditionOperator;
     switch (operation) {
@@ -31,6 +32,7 @@ OperationKind condition_kind(mednafen_cht::ConditionOperator operation) {
     return OperationKind::Unsupported;
 }
 
+// Function: record_kind
 OperationKind record_kind(char type) {
     switch (type) {
     case 'R': return OperationKind::Write;
@@ -42,6 +44,7 @@ OperationKind record_kind(char type) {
     }
 }
 
+// Function: set_wide_value
 void set_wide_value(Operation& operation, std::uint64_t value) {
     operation.value = static_cast<std::uint32_t>(value & 0xFFFFFFFFULL);
     operation.wide_value = value;
@@ -49,6 +52,7 @@ void set_wide_value(Operation& operation, std::uint64_t value) {
         std::numeric_limits<std::uint32_t>::max() || operation.width > 4U;
 }
 
+// Function: convert_record
 CheatEntry convert_record(const mednafen_cht::Record& record) {
     CheatEntry entry;
     entry.name = record.name;
@@ -127,10 +131,7 @@ CheatEntry convert_record(const mednafen_cht::Record& record) {
 
 } // namespace
 
-bool looks_like_mednafen(std::string_view text_value) {
-    return mednafen_cht::looks_like(text_value);
-}
-
+// Function: import_mednafen
 Result import_mednafen(std::string_view, std::string_view text_value) {
     const std::string source_name = "Mednafen .cht";
     const mednafen_cht::ParseResult parsed = mednafen_cht::parse(text_value);

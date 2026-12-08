@@ -15,50 +15,7 @@
 namespace gba::ezflash::detail {
 namespace {
 
-std::string safe_utf8_prefix(std::string_view value,
-                             std::size_t maximum_bytes) {
-    std::size_t index = 0U;
-    std::size_t accepted = 0U;
-
-    while (index < value.size() && index < maximum_bytes) {
-        const unsigned char lead =
-            static_cast<unsigned char>(value[index]);
-        std::size_t sequence = 1U;
-        if ((lead & 0x80U) == 0U) {
-            sequence = 1U;
-        } else if ((lead & 0xE0U) == 0xC0U) {
-            sequence = 2U;
-        } else if ((lead & 0xF0U) == 0xE0U) {
-            sequence = 3U;
-        } else if ((lead & 0xF8U) == 0xF0U) {
-            sequence = 4U;
-        }
-
-        if (index + sequence > value.size() ||
-            index + sequence > maximum_bytes) {
-            break;
-        }
-
-        bool valid = true;
-        for (std::size_t offset = 1U; offset < sequence; ++offset) {
-            const unsigned char continuation =
-                static_cast<unsigned char>(value[index + offset]);
-            if ((continuation & 0xC0U) != 0x80U) {
-                valid = false;
-                break;
-            }
-        }
-        if (!valid) {
-            sequence = 1U;
-        }
-
-        index += sequence;
-        accepted = index;
-    }
-
-    return std::string(value.substr(0U, accepted));
-}
-
+// Function: sanitize_section_name
 std::string sanitize_section_name(std::string_view raw) {
     std::string name = text::trim(raw);
     if (name.empty()) {
@@ -76,6 +33,7 @@ std::string sanitize_section_name(std::string_view raw) {
     return name;
 }
 
+// Function: kernel_section_key
 std::string kernel_section_key(std::string_view name) {
     std::string key;
     key.reserve(name.size());
@@ -89,9 +47,11 @@ std::string kernel_section_key(std::string_view name) {
 
 } // namespace
 
+// Function: SectionNameAllocator
 SectionNameAllocator::SectionNameAllocator(std::size_t maximum_length)
     : maximum_length_(std::max<std::size_t>(1U, maximum_length)) {}
 
+// Function: make
 std::string SectionNameAllocator::make(
     std::string_view preferred,
     std::size_t reserved_suffix_bytes) {
@@ -119,6 +79,7 @@ std::string SectionNameAllocator::make(
     }
 }
 
+// Function: emit_byte_run_tokens
 std::vector<std::string> emit_byte_run_tokens(
     const std::vector<ByteWrite>& input,
     bool condition,
@@ -161,6 +122,7 @@ std::vector<std::string> emit_byte_run_tokens(
     return tokens;
 }
 
+// Function: emit_rom_byte_run_tokens
 std::vector<std::string> emit_rom_byte_run_tokens(
     const std::vector<ByteWrite>& input,
     std::vector<std::string>& warnings) {
@@ -199,6 +161,7 @@ std::vector<std::string> emit_rom_byte_run_tokens(
     return tokens;
 }
 
+// Function: join_tokens
 std::string join_tokens(const std::vector<std::string>& tokens) {
     std::ostringstream output;
     for (const std::string& token : tokens) {
@@ -207,6 +170,7 @@ std::string join_tokens(const std::vector<std::string>& tokens) {
     return output.str();
 }
 
+// Function: emit_wrapped_key
 bool emit_wrapped_key(std::ostringstream& output,
                       std::string_view prefix,
                       const std::vector<std::string>& tokens,
@@ -234,6 +198,7 @@ bool emit_wrapped_key(std::ostringstream& output,
     return true;
 }
 
+// Function: encode_group
 std::optional<EncodedGroup> encode_group(
     const Group& group,
     std::vector<std::string>& warnings,
@@ -263,12 +228,14 @@ std::optional<EncodedGroup> encode_group(
     return encoded;
 }
 
+// Function: emit_section_header
 void emit_section_header(std::ostringstream& output,
                          SectionNameAllocator& names,
                          std::string_view preferred) {
     output << '[' << names.make(preferred) << "]\n";
 }
 
+// Function: emit_conditional_chunk
 bool emit_conditional_chunk(
     std::ostringstream& output,
     const std::vector<EncodedGroup>& groups,
@@ -306,6 +273,7 @@ bool emit_conditional_chunk(
     return true;
 }
 
+// Function: emit_direct_section
 void emit_direct_section(std::ostringstream& output,
                          const CheatEntry& entry,
                          const std::vector<ByteWrite>& direct_writes,
@@ -343,6 +311,7 @@ void emit_direct_section(std::ostringstream& output,
 }
 
 
+// Function: append_tokens_with_wrapping
 bool append_tokens_with_wrapping(std::ostringstream& output,
                                  std::string line,
                                  const std::vector<std::string>& tokens,
@@ -367,6 +336,7 @@ bool append_tokens_with_wrapping(std::ostringstream& output,
     return true;
 }
 
+// Function: emit_rom_section
 void emit_rom_section(std::ostringstream& output,
                       const CheatEntry& entry,
                       const std::vector<ByteWrite>& rom_patches,
@@ -396,6 +366,7 @@ void emit_rom_section(std::ostringstream& output,
     output << section.str();
 }
 
+// Function: emit_direct_and_rom_section
 void emit_direct_and_rom_section(std::ostringstream& output,
                                  const CheatEntry& entry,
                                  const std::vector<ByteWrite>& direct_writes,
@@ -452,6 +423,7 @@ void emit_direct_and_rom_section(std::ostringstream& output,
     output << section.str();
 }
 
+// Function: emit_conditional_groups_with_rom_tail
 bool emit_conditional_groups_with_rom_tail(
     std::ostringstream& output,
     const std::vector<EncodedGroup>& groups,
@@ -476,6 +448,7 @@ bool emit_conditional_groups_with_rom_tail(
         output, std::move(line), rom_tokens, maximum_line_length);
 }
 
+// Function: emit_rom_guard_sections
 void emit_rom_guard_sections(std::ostringstream& output,
                              const CheatEntry& entry,
                              const std::vector<RomGuardGroup>& groups,
@@ -544,6 +517,7 @@ void emit_rom_guard_sections(std::ostringstream& output,
     }
 }
 
+// Function: emit_conditional_sections
 void emit_conditional_sections(std::ostringstream& output,
                                const CheatEntry& entry,
                                const std::vector<Group>& source_groups,

@@ -12,12 +12,14 @@
 namespace gba::cmp {
 namespace {
 
+// Function: is_group_open
 bool is_group_open(std::string_view raw) {
     const std::string line = text::trim(raw);
     return line.size() >= 3U && line.front() == '!' &&
            line.rfind("!!", 0U) != 0U && line.back() == ':';
 }
 
+// Function: group_name
 std::string group_name(std::string_view raw) {
     std::string line = text::trim(raw);
     if (!line.empty() && line.front() == '!') line.erase(line.begin());
@@ -25,6 +27,7 @@ std::string group_name(std::string_view raw) {
     return text::trim(line);
 }
 
+// Function: is_code_row
 bool is_code_row(std::string_view raw) {
     std::string line = text::trim(raw);
     if (!line.empty() && line.front() == '$') {
@@ -33,6 +36,7 @@ bool is_code_row(std::string_view raw) {
     return text::is_code_line_8x4(line) || text::is_code_line_8x8(line);
 }
 
+// Function: clean_code_row
 std::string clean_code_row(std::string_view raw) {
     std::string line = text::trim(raw);
     if (!line.empty() && line.front() == '$') {
@@ -41,12 +45,14 @@ std::string clean_code_row(std::string_view raw) {
     return line;
 }
 
+// Function: make_synthetic
 std::string make_synthetic(SourceKind kind, std::size_t index) {
     return kind == SourceKind::GroupHeader
         ? "__CMP_GROUP_" + std::to_string(index) + "__"
         : "__CMP_ENTRY_" + std::to_string(index) + "__";
 }
 
+// Function: is_comment
 bool is_comment(std::string_view raw) {
     const std::string line = text::trim(raw);
     return line.empty() || line.front() == '#' || line.front() == ';' ||
@@ -54,6 +60,7 @@ bool is_comment(std::string_view raw) {
            line.rfind("--", 0U) == 0U;
 }
 
+// Function: display_for_synthetic
 std::string display_for_synthetic(
     std::string_view value,
     const std::vector<SourceItem>& items) {
@@ -69,6 +76,7 @@ std::string display_for_synthetic(
     return std::string(value);
 }
 
+// Function: replace_all
 void replace_all(std::string& value,
                  std::string_view from,
                  std::string_view to) {
@@ -80,10 +88,8 @@ void replace_all(std::string& value,
     }
 }
 
-} // namespace
-
-bool looks_like(std::string_view input) {
-    const auto lines = text::split_lines(text::normalize_newlines_lf(input));
+// Function: looks_like_lines
+bool looks_like_lines(const std::vector<std::string>& lines) {
     bool saw_group = false;
     bool saw_cmp_row = false;
     for (const std::string& raw : lines) {
@@ -98,16 +104,25 @@ bool looks_like(std::string_view input) {
     return saw_group && saw_cmp_row;
 }
 
+} // namespace
+
+// Function: looks_like
+bool looks_like(std::string_view input) {
+    return looks_like_lines(
+        text::split_lines(text::normalize_newlines_lf(input)));
+}
+
+// Function: normalize_input
 NormalizedInput normalize_input(std::string_view input) {
     NormalizedInput result;
-    result.recognized = looks_like(input);
+    const std::vector<std::string> lines =
+        text::split_lines(text::normalize_newlines_lf(input));
+    result.recognized = looks_like_lines(lines);
     if (!result.recognized) {
         result.text = std::string(input);
         return result;
     }
 
-    const std::vector<std::string> lines =
-        text::split_lines(text::normalize_newlines_lf(input));
     std::vector<std::string> output_lines(lines.size());
     std::vector<std::string> group_stack;
     std::vector<std::size_t> group_item_stack;
@@ -238,6 +253,7 @@ NormalizedInput normalize_input(std::string_view input) {
     return result;
 }
 
+// Function: attach_layout
 CheatDocument attach_layout(const NormalizedInput& normalized,
                             CheatDocument parsed) {
     if (!normalized.recognized) return parsed;

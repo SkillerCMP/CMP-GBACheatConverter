@@ -79,6 +79,7 @@ constexpr std::array<std::uint8_t, 256> ProActionReplayV3DeadTable2{
     0xFCU, 0x31U, 0x09U, 0x48U, 0xA3U, 0xFFU, 0x92U, 0x12U, 0x58U, 0xE9U, 0xFAU, 0xAEU, 0x4FU, 0xE2U, 0xB4U, 0xCCU,
 };
 
+// Function: deadface_seed
 std::uint32_t deadface_seed(
     const std::array<std::uint8_t, 256>& table1,
     const std::array<std::uint8_t, 256>& table2,
@@ -93,6 +94,7 @@ std::uint32_t deadface_seed(
     return result;
 }
 
+// Function: key_from_deadface
 TeaKey key_from_deadface(
     const std::array<std::uint8_t, 256>& table1,
     const std::array<std::uint8_t, 256>& table2,
@@ -112,6 +114,7 @@ TeaKey key_from_deadface(
 
 } // namespace
 
+// Function: tea_encrypt
 std::pair<std::uint32_t, std::uint32_t>
 tea_encrypt(std::uint32_t left, std::uint32_t right, const TeaKey& key) {
     std::uint32_t sum = 0;
@@ -130,6 +133,7 @@ tea_encrypt(std::uint32_t left, std::uint32_t right, const TeaKey& key) {
     return {left, right};
 }
 
+// Function: tea_decrypt
 std::pair<std::uint32_t, std::uint32_t>
 tea_decrypt(std::uint32_t left, std::uint32_t right, const TeaKey& key) {
     constexpr std::uint32_t delta = 0x9E3779B9U;
@@ -148,11 +152,13 @@ tea_decrypt(std::uint32_t left, std::uint32_t right, const TeaKey& key) {
     return {left, right};
 }
 
+// Function: game_shark_v1_key_from_deadface
 TeaKey game_shark_v1_key_from_deadface(std::uint16_t value) {
     return key_from_deadface(
         GameSharkV1DeadTable1, GameSharkV1DeadTable2, value);
 }
 
+// Function: pro_action_replay_v3_key_from_deadface
 TeaKey pro_action_replay_v3_key_from_deadface(std::uint16_t value) {
     return key_from_deadface(
         ProActionReplayV3DeadTable1, ProActionReplayV3DeadTable2, value);

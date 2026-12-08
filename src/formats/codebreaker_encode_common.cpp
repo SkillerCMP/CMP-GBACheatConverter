@@ -6,6 +6,7 @@
 
 namespace gba::codebreaker::detail {
 
+// Function: packed_write_run_length
 std::size_t packed_write_run_length(const CheatEntry& entry,
                                     std::size_t first_index,
                                     std::size_t maximum_count,
@@ -56,6 +57,7 @@ std::size_t packed_write_run_length(const CheatEntry& entry,
     return count >= minimum_count ? count : 0U;
 }
 
+// Function: encode_condition_words
 std::optional<std::pair<std::uint32_t, std::uint16_t>>
 encode_condition_words(const Operation& operation) {
     if (operation.width != 2U || operation.value > 0xFFFFU) {
@@ -126,6 +128,7 @@ encode_condition_words(const Operation& operation) {
     }
 }
 
+// Function: hook_fits_fcd
 bool hook_fits_fcd(const Operation& operation) {
     return operation.kind == OperationKind::Hook &&
            operation.address >= 0x08000000U &&
@@ -133,6 +136,7 @@ bool hook_fits_fcd(const Operation& operation) {
            operation.value <= 0xFFFFU;
 }
 
+// Function: can_encode_fcd_action
 bool can_encode_fcd_action(const Operation& operation) {
     if (is_condition_kind(operation.kind)) {
         return false;
@@ -204,6 +208,7 @@ bool can_encode_fcd_action(const Operation& operation) {
     return false;
 }
 
+// Function: emit_line
 void emit_line(EncodeState& state,
                std::uint32_t op1,
                std::uint16_t op2,
@@ -216,6 +221,7 @@ void emit_line(EncodeState& state,
                 << text::hex(line.op2, 4) << '\n';
 }
 
+// Function: warn_unsupported
 void warn_unsupported(EncodeState& state,
                       const CheatEntry& entry,
                       const Operation& operation,
@@ -226,6 +232,7 @@ void warn_unsupported(EncodeState& state,
     state.result.success = false;
 }
 
+// Function: emit_packed_list
 void emit_packed_list(EncodeState& state,
                       const CheatEntry& entry,
                       std::size_t first_index,

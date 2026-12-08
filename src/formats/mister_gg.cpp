@@ -18,6 +18,7 @@ struct Record {
     std::uint32_t value = 0U;
 };
 
+// Function: read_u32
 std::uint32_t read_u32(const std::vector<std::uint8_t>& data,
                        std::size_t offset) {
     return static_cast<std::uint32_t>(data[offset]) |
@@ -26,12 +27,14 @@ std::uint32_t read_u32(const std::vector<std::uint8_t>& data,
         (static_cast<std::uint32_t>(data[offset + 3U]) << 24U);
 }
 
+// Function: append_u32
 void append_u32(std::vector<std::uint8_t>& data, std::uint32_t value) {
     for (unsigned shift = 0U; shift < 32U; shift += 8U) {
         data.push_back(static_cast<std::uint8_t>((value >> shift) & 0xFFU));
     }
 }
 
+// Function: operation_type
 std::optional<std::uint8_t> operation_type(OperationKind kind) {
     switch (kind) {
     case OperationKind::IfEqual: return std::uint8_t{1U};
@@ -46,6 +49,7 @@ std::optional<std::uint8_t> operation_type(OperationKind kind) {
     }
 }
 
+// Function: condition_kind
 std::optional<OperationKind> condition_kind(std::uint8_t type) {
     switch (type) {
     case 1U: return OperationKind::IfEqual;
@@ -58,6 +62,7 @@ std::optional<OperationKind> condition_kind(std::uint8_t type) {
     }
 }
 
+// Function: expanded_byte_mask
 std::uint32_t expanded_byte_mask(std::uint8_t byte_mask) {
     std::uint32_t result = 0U;
     for (unsigned lane = 0U; lane < 4U; ++lane) {
@@ -74,6 +79,7 @@ struct PositionedValue {
     std::uint32_t value = 0U;
 };
 
+// Function: position_operation
 std::optional<PositionedValue> position_operation(const Operation& operation,
                                                   bool condition) {
     if (operation.width != 1U && operation.width != 2U &&
@@ -123,6 +129,7 @@ std::optional<PositionedValue> position_operation(const Operation& operation,
     return result;
 }
 
+// Function: encode_record
 std::optional<Record> encode_record(const Operation& operation,
                                     std::uint8_t type) {
     const auto positioned = position_operation(operation, type != 0U);
@@ -136,6 +143,7 @@ std::optional<Record> encode_record(const Operation& operation,
     return record;
 }
 
+// Function: append_record
 void append_record(std::vector<std::uint8_t>& data, const Record& record) {
     append_u32(data, record.flags);
     append_u32(data, record.address);
@@ -143,6 +151,7 @@ void append_record(std::vector<std::uint8_t>& data, const Record& record) {
     append_u32(data, record.value);
 }
 
+// Function: decode_write
 std::vector<Operation> decode_write(std::uint32_t address,
                                     std::uint8_t byte_mask,
                                     std::uint32_t value) {
@@ -174,6 +183,7 @@ std::vector<Operation> decode_write(std::uint32_t address,
     return operations;
 }
 
+// Function: decode_condition
 Operation decode_condition(std::uint32_t address,
                            std::uint8_t byte_mask,
                            std::uint32_t value,
@@ -225,6 +235,7 @@ Operation decode_condition(std::uint32_t address,
     return operation;
 }
 
+// Function: decode_raw_record
 std::optional<Record> decode_raw_record(const std::vector<std::uint8_t>& data,
                                         std::size_t offset,
                                         std::string& error) {
@@ -258,9 +269,16 @@ std::optional<Record> decode_raw_record(const std::vector<std::uint8_t>& data,
 
 } // namespace
 
+// Function: encode_entry
 EncodeResult encode_entry(const CheatEntry& entry) {
     EncodeResult result;
     std::vector<Record> records;
+    const std::size_t staging_limit = kGbaMaxRecords + 1U;
+    records.reserve(entry.operations.size() > staging_limit / 2U
+        ? staging_limit : entry.operations.size() * 2U);
+    const auto stage_record = [&](const Record& record) {
+        if (records.size() < staging_limit) records.push_back(record);
+    };
 
     for (std::size_t index = 0U; index < entry.operations.size();) {
         const Operation& operation = entry.operations[index];
@@ -270,7 +288,7 @@ EncodeResult encode_entry(const CheatEntry& entry) {
                 result.error = "MiSTer GBA cannot represent one of the writes.";
                 return result;
             }
-            records.push_back(*record);
+            stage_record(*record);
             ++index;
             continue;
         }
@@ -306,8 +324,8 @@ EncodeResult encode_entry(const CheatEntry& entry) {
                     "MiSTer GBA cannot represent a controlled write.";
                 return result;
             }
-            records.push_back(*condition);
-            records.push_back(*write);
+            stage_record(*condition);
+            stage_record(*write);
         }
         index += static_cast<std::size_t>(operation.condition_span) + 1U;
     }
@@ -328,6 +346,7 @@ EncodeResult encode_entry(const CheatEntry& entry) {
     return result;
 }
 
+// Function: decode_entry
 DecodeResult decode_entry(std::string_view name,
                           const std::vector<std::uint8_t>& data) {
     DecodeResult result;

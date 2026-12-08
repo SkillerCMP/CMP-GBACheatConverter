@@ -6,6 +6,7 @@
 
 namespace gba::codebreaker::detail {
 
+// Function: parse_line
 std::optional<RawLine> parse_line(std::string_view raw, std::size_t line_number) {
     const std::string line = text::trim(raw);
     if (!text::is_code_line_8x4(line)) {
@@ -23,6 +24,7 @@ std::optional<RawLine> parse_line(std::string_view raw, std::size_t line_number)
 
 namespace {
 
+// Function: clean_name
 std::string clean_name(std::string line) {
     line = text::trim(line);
     if (line.size() >= 2 && line.front() == '[' && line.back() == ']') {
@@ -37,6 +39,7 @@ std::string clean_name(std::string line) {
 
 } // namespace
 
+// Function: parse_document
 CheatDocument parse_document(std::string_view input, const ParseOptions& options) {
     CheatDocument document;
     CheatEntry* current = nullptr;

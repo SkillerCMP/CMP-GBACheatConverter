@@ -16,6 +16,7 @@ namespace gba::ezflash::parse_detail {
 
 using detail::canonical_rom_address;
 
+// Function: expand_compact_address
 std::optional<std::uint32_t> expand_compact_address(std::uint32_t compact,
                                                     bool condition) {
     if (compact <= 0x3FFFFU) {
@@ -30,6 +31,7 @@ std::optional<std::uint32_t> expand_compact_address(std::uint32_t compact,
     return std::nullopt;
 }
 
+// Function: split_semicolon_runs
 std::vector<std::string> split_semicolon_runs(std::string_view payload) {
     std::vector<std::string> runs;
     std::size_t start = 0;
@@ -50,6 +52,7 @@ std::vector<std::string> split_semicolon_runs(std::string_view payload) {
     return runs;
 }
 
+// Function: parse_run
 std::optional<std::vector<ParsedRun>> parse_run(
     std::string_view raw,
     bool condition,
@@ -139,6 +142,7 @@ std::optional<std::vector<ParsedRun>> parse_run(
 }
 
 
+// Function: parse_rom_run
 std::optional<std::vector<ParsedRun>> parse_rom_run(
     std::string_view raw,
     std::vector<std::string>& warnings,
@@ -209,6 +213,7 @@ std::optional<std::vector<ParsedRun>> parse_rom_run(
     return std::vector<ParsedRun>{std::move(parsed)};
 }
 
+// Function: parse_rom_payload_runs
 std::optional<std::vector<ParsedRun>> parse_rom_payload_runs(
     std::string_view payload,
     std::vector<std::string>& warnings,
@@ -230,6 +235,7 @@ std::optional<std::vector<ParsedRun>> parse_rom_payload_runs(
     return parsed;
 }
 
+// Function: little_endian_value
 std::uint32_t little_endian_value(const std::vector<std::uint8_t>& bytes,
                                   std::size_t first,
                                   std::size_t count) {
@@ -241,6 +247,7 @@ std::uint32_t little_endian_value(const std::vector<std::uint8_t>& bytes,
     return value;
 }
 
+// Function: append_write_run
 void append_write_run(CheatEntry& entry,
                       const ParsedRun& run,
                       std::size_t source_line,
@@ -265,6 +272,7 @@ void append_write_run(CheatEntry& entry,
     }
 }
 
+// Function: make_write_operations
 std::vector<Operation> make_write_operations(
     const std::vector<ParsedRun>& runs,
     std::size_t source_line,
@@ -277,6 +285,7 @@ std::vector<Operation> make_write_operations(
 }
 
 
+// Function: append_rom_patch_run
 void append_rom_patch_run(CheatEntry& entry,
                           const ParsedRun& run,
                           std::size_t source_line,
@@ -302,6 +311,7 @@ void append_rom_patch_run(CheatEntry& entry,
     }
 }
 
+// Function: make_rom_patch_operations
 std::vector<Operation> make_rom_patch_operations(
     const std::vector<ParsedRun>& runs,
     std::size_t source_line,
@@ -313,6 +323,7 @@ std::vector<Operation> make_rom_patch_operations(
     return temporary.operations;
 }
 
+// Function: parse_payload_runs
 std::optional<std::vector<ParsedRun>> parse_payload_runs(
     std::string_view payload,
     bool condition,

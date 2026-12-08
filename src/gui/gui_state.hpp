@@ -43,6 +43,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace gba::gui {
@@ -194,6 +195,9 @@ void update_input_seed_label();
 void set_input_seed_text(std::wstring_view value);
 std::string current_cleaned_input();
 void sync_input_seed_from_text(bool announce_detection = false);
+void sync_input_seed_from_embedded_seed(
+    const std::optional<gba::codebreaker::Seed>& embedded,
+    bool announce_detection = false);
 void update_seed_controls();
 void select_input_format(GuiFormat format);
 void select_output_format(GuiFormat format);

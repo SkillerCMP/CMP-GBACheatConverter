@@ -10,6 +10,7 @@
 
 namespace gba::cli::detail {
 
+// Function: read_input
 std::string read_input(const std::string& path, std::istream& input_stream) {
     std::string raw_input;
     if (path == "-") {
@@ -30,6 +31,7 @@ std::string read_input(const std::string& path, std::istream& input_stream) {
     return raw_input;
 }
 
+// Function: write_output_file
 void write_output_file(const std::string& path, std::string_view data) {
     if (path.empty() || path == "-") {
         throw std::runtime_error("A real output path is required");
@@ -103,6 +105,7 @@ void write_output_file(const std::string& path, std::string_view data) {
     }
 }
 
+// Function: print_warnings
 void print_warnings(const std::vector<std::string>& warnings,
                     std::ostream& error_stream) {
     for (const std::string& warning : warnings) {

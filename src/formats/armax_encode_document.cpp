@@ -9,6 +9,7 @@
 
 namespace gba::armax::detail {
 
+// Function: export_encoded_document
 Result export_encoded_document(const CheatDocument& document,
                                const ExportOptions& options) {
     Result result;

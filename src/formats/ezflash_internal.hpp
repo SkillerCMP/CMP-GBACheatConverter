@@ -19,6 +19,57 @@ inline constexpr std::size_t kEnhancedRuntimeWriteWorkLimit = 4096U;
 inline constexpr std::size_t kEnhancedSectionNameLimit = 49U;
 inline constexpr std::size_t kEnhancedPhysicalLineLimit = 298U;
 
+// Function: safe_utf8_prefix
+inline std::string safe_utf8_prefix(std::string_view value,
+                                    std::size_t maximum_bytes) {
+    std::size_t index = 0U;
+    std::size_t accepted = 0U;
+    while (index < value.size() && index < maximum_bytes) {
+        const unsigned char lead = static_cast<unsigned char>(value[index]);
+        std::size_t sequence = 1U;
+        if ((lead & 0xE0U) == 0xC0U) sequence = 2U;
+        else if ((lead & 0xF0U) == 0xE0U) sequence = 3U;
+        else if ((lead & 0xF8U) == 0xF0U) sequence = 4U;
+        if (index + sequence > value.size() ||
+            index + sequence > maximum_bytes) break;
+        bool valid = true;
+        for (std::size_t offset = 1U; offset < sequence; ++offset) {
+            if ((static_cast<unsigned char>(value[index + offset]) & 0xC0U) !=
+                0x80U) {
+                valid = false;
+                break;
+            }
+        }
+        if (!valid) sequence = 1U;
+        index += sequence;
+        accepted = index;
+    }
+    return std::string(value.substr(0U, accepted));
+}
+
+// Function: operation_payload_size
+inline std::size_t operation_payload_size(const Operation& operation) {
+    if (!operation.byte_payload.empty()) return operation.byte_payload.size();
+    return operation.width == 0U || operation.width > 4U
+        ? 0U : static_cast<std::size_t>(operation.width);
+}
+
+// Function: append_operation_payload
+inline void append_operation_payload(const Operation& operation,
+                                     std::vector<std::uint8_t>& destination) {
+    if (!operation.byte_payload.empty()) {
+        destination.insert(destination.end(), operation.byte_payload.begin(),
+                           operation.byte_payload.end());
+        return;
+    }
+    if (operation.width == 0U || operation.width > 4U) return;
+    for (std::uint8_t index = 0U; index < operation.width; ++index) {
+        destination.push_back(static_cast<std::uint8_t>(
+            operation.value >> (index * 8U)));
+    }
+}
+
+// Function: canonical_rom_address
 inline std::optional<std::uint32_t> canonical_rom_address(
     std::uint32_t address) {
     if (address <= 0x03FFFFFFU) {

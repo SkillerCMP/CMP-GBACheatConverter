@@ -1,6 +1,55 @@
 #include "test_support.hpp"
 
+#include <iomanip>
+#include <limits>
+#include <locale>
+
 namespace gba::tests {
+
+namespace {
+
+class HexGrouping final : public std::numpunct<char> {
+protected:
+    // Function: do_thousands_sep
+    char do_thousands_sep() const override { return ','; }
+
+    // Function: do_grouping
+    std::string do_grouping() const override { return "\3"; }
+};
+
+} // namespace
+
+// Function: test_hex_formatting_contract
+void test_hex_formatting_contract() {
+    const std::locale previous = std::locale();
+    try {
+        std::locale::global(std::locale::classic());
+        require(text::hex(0U, 0U) == "0" &&
+                    text::hex(0U, 8U) == "00000000" &&
+                    text::hex(0xABCDEFU, 1U) == "ABCDEF" &&
+                    text::hex(0xABCDEFU, 8U) == "00ABCDEF" &&
+                    text::hex(0xFFFFFFFFU, 16U) == "00000000FFFFFFFF" &&
+                    text::hex(0x12U, 20U) == "00000000000000000012",
+                "Hex formatting changed case, padding, zero, or minimum width");
+
+        const unsigned excessive_width =
+            std::numeric_limits<unsigned>::max();
+        std::ostringstream old_formatter;
+        old_formatter << std::uppercase << std::hex << std::setfill('0')
+                      << std::setw(static_cast<int>(excessive_width)) << 1U;
+        require(text::hex(1U, excessive_width) == old_formatter.str(),
+                "Hex formatting changed the existing width conversion");
+
+        std::locale::global(std::locale(std::locale::classic(), new HexGrouping));
+        require(text::hex(0xABCDEFU, 0U) == "ABC,DEF" &&
+                    text::hex(0xABCDEFU, 10U) == "000ABC,DEF",
+                "Hex formatting lost existing locale grouping behavior");
+    } catch (...) {
+        std::locale::global(previous);
+        throw;
+    }
+    std::locale::global(previous);
+}
 
 void test_release_direct_write_matrix() {
     gba::CheatDocument source;

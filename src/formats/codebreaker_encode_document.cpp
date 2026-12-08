@@ -7,6 +7,7 @@
 
 namespace gba::codebreaker::detail {
 
+// Function: encode_document
 Result encode_document(const CheatDocument& document,
                        const ExportOptions& options) {
     EncodeState state(options);

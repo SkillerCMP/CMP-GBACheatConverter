@@ -14,11 +14,13 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace gba::cli {
 namespace {
 
+// Function: semantic_name
 std::string semantic_name(native_input::InputFormat format) {
     switch (format) {
     case native_input::InputFormat::FcdRaw: return "cb-raw";
@@ -34,6 +36,7 @@ std::string semantic_name(native_input::InputFormat format) {
     return {};
 }
 
+// Function: semantic_name
 std::string semantic_name(detect::Format format) {
     switch (format) {
     case detect::Format::FcdRaw: return "cb-raw";
@@ -48,15 +51,18 @@ std::string semantic_name(detect::Format format) {
     return "unknown";
 }
 
+// Function: cleaned_semantic_input
 std::string cleaned_semantic_input(std::string_view input) {
     return text::cleanup_gamehacking_org_blocks(text::strip_utf8_bom(input));
 }
 
+// Function: source_is
 bool source_is(native_input::SourceFormat actual,
                native_input::SourceFormat expected) {
     return actual == expected;
 }
 
+// Function: forced_native_filename
 std::string forced_native_filename(const detail::Options& options,
                                    const std::vector<std::uint8_t>& bytes) {
     if (options.input_path != "-") return options.input_path;
@@ -86,6 +92,7 @@ std::string forced_native_filename(const detail::Options& options,
     return options.input_path;
 }
 
+// Function: require_source
 void require_source(const native_input::Result& imported,
                     bool required,
                     native_input::SourceFormat expected,
@@ -95,6 +102,7 @@ void require_source(const native_input::Result& imported,
     }
 }
 
+// Function: run_detect_only
 int run_detect_only(const detail::Options& options,
                     const std::string& raw_input,
                     std::ostream& output_stream,
@@ -148,6 +156,7 @@ int run_detect_only(const detail::Options& options,
 
 } // namespace
 
+// Function: would_write_binary_to_stdout
 bool would_write_binary_to_stdout(
     const std::vector<std::string>& arguments) {
     std::string output_format;
@@ -179,6 +188,7 @@ bool would_write_binary_to_stdout(
            output_format == "mister-zip";
 }
 
+// Function: run
 int run(const std::vector<std::string>& arguments,
         std::istream& input_stream,
         std::ostream& output_stream,
@@ -272,7 +282,7 @@ int run(const std::vector<std::string>& arguments,
                                                   raw_input.end());
             const std::string native_filename =
                 forced_native_filename(options, bytes);
-            const native_input::Result imported = native_input::import_file(
+            native_input::Result imported = native_input::import_file(
                 native_filename, bytes);
             if (imported.recognized) {
                 if (!imported.success) {
@@ -308,11 +318,7 @@ int run(const std::vector<std::string>& arguments,
                 if (options.show_warnings) {
                     detail::print_warnings(imported.warnings, error_stream);
                 }
-                if (imported.has_document) {
-                    native_document = imported.document;
-                }
                 options.from = semantic_name(imported.input_format);
-                semantic_input = imported.text;
                 error_stream << "detected native: "
                     << native_input::source_format_name(imported.source_format)
                     << " (" << native_input::confidence_name(
@@ -324,29 +330,42 @@ int run(const std::vector<std::string>& arguments,
                     error_stream << " (native-only document)";
                 }
                 error_stream << '\n';
+                if (imported.has_document) {
+                    native_document = std::move(imported.document);
+                }
+                semantic_input = std::move(imported.text);
             } else if (native_required) {
                 throw std::runtime_error(
                     "The input is not a recognized native cheat file");
             }
         }
 
-        if (semantic_input.empty() && !native_document) {
+        const bool needs_semantic_input =
+            semantic_input.empty() && !native_document;
+        if (needs_semantic_input) {
             semantic_input = cleaned_semantic_input(raw_input);
             if (text::trim(semantic_input).empty()) {
                 throw std::runtime_error("Input is empty");
             }
-            detail::resolve_auto_format(options, semantic_input, error_stream);
         }
 
-        if (!native_document && !cmp::looks_like(semantic_input) &&
+        const cmp::NormalizedInput cmp_input = native_document
+            ? cmp::NormalizedInput{}
+            : cmp::normalize_input(semantic_input);
+        if (needs_semantic_input) {
+            detail::resolve_auto_format(
+                options, semantic_input, cmp_input, error_stream);
+        }
+
+        if (!native_document && !cmp_input.recognized &&
             detail::is_direct_armax_transform(options)) {
             return finish_output(detail::run_direct_armax_transform(
                 options, semantic_input, *active_output, error_stream));
         }
 
         const CheatDocument document = native_document
-            ? *native_document
-            : detail::parse_document(options, semantic_input);
+            ? std::move(*native_document)
+            : detail::parse_document(options, semantic_input, cmp_input);
         return finish_output(detail::export_document(
             options, document, *active_output, error_stream));
     } catch (const std::exception& error) {

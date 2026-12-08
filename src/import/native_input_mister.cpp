@@ -1,5 +1,6 @@
 #include "import/native_input_internal.hpp"
 
+#include "core/crc32.hpp"
 #include "core/text.hpp"
 #include "formats/mister_gg.hpp"
 
@@ -23,18 +24,7 @@ constexpr std::uint32_t kCentralHeader = 0x02014B50U;
 constexpr std::uint32_t kEndOfCentralDirectory = 0x06054B50U;
 constexpr std::size_t kMaxEocdSearch = 22U + 0xFFFFU;
 
-std::uint32_t crc32(const std::vector<std::uint8_t>& data) {
-    std::uint32_t crc = 0xFFFFFFFFU;
-    for (std::uint8_t byte : data) {
-        crc ^= byte;
-        for (unsigned bit = 0U; bit < 8U; ++bit) {
-            crc = (crc >> 1U) ^
-                (0xEDB88320U & (0U - (crc & 1U)));
-        }
-    }
-    return ~crc;
-}
-
+// Function: has_gg_extension
 bool has_gg_extension(std::string_view name) {
     if (name.size() < 3U) return false;
     std::string extension(name.substr(name.size() - 3U));
@@ -43,6 +33,7 @@ bool has_gg_extension(std::string_view name) {
     return extension == ".gg";
 }
 
+// Function: cheat_name
 std::string cheat_name(std::string_view path, std::size_t fallback_index) {
     const std::size_t slash = path.find_last_of("/\\");
     const std::size_t begin = slash == std::string_view::npos ? 0U : slash + 1U;
@@ -55,9 +46,11 @@ std::string cheat_name(std::string_view path, std::size_t fallback_index) {
 
 class BitReader {
 public:
+    // Function: BitReader
     BitReader(const std::uint8_t* data, std::size_t size)
         : data_(data), size_(size) {}
 
+    // Function: read
     bool read(unsigned count, std::uint32_t& value) {
         if (count > 24U) return false;
         value = 0U;
@@ -73,6 +66,7 @@ public:
         return true;
     }
 
+    // Function: align_byte
     bool align_byte() {
         const std::size_t aligned = (bit_position_ + 7U) & ~std::size_t{7U};
         if (aligned > size_ * 8U) return false;
@@ -80,6 +74,7 @@ public:
         return true;
     }
 
+    // Function: read_aligned_u16
     bool read_aligned_u16(std::uint16_t& value) {
         if ((bit_position_ & 7U) != 0U) return false;
         const std::size_t offset = bit_position_ / 8U;
@@ -91,6 +86,7 @@ public:
         return true;
     }
 
+    // Function: read_aligned_bytes
     bool read_aligned_bytes(std::vector<std::uint8_t>& output,
                             std::size_t count,
                             std::size_t expected_size) {
@@ -114,6 +110,7 @@ private:
 
 class HuffmanTable {
 public:
+    // Function: build
     bool build(const std::vector<std::uint8_t>& lengths,
                unsigned maximum_bits) {
         if (maximum_bits > 15U) return false;
@@ -154,6 +151,7 @@ public:
         return true;
     }
 
+    // Function: decode
     bool decode(BitReader& reader, unsigned& symbol) const {
         unsigned code = 0U;
         for (unsigned length = 1U; length <= maximum_bits_; ++length) {
@@ -179,6 +177,7 @@ private:
     unsigned maximum_bits_ = 0U;
 };
 
+// Function: fixed_tables
 bool fixed_tables(HuffmanTable& literals, HuffmanTable& distances) {
     std::vector<std::uint8_t> literal_lengths(288U, 0U);
     for (unsigned index = 0U; index <= 143U; ++index) literal_lengths[index] = 8U;
@@ -190,6 +189,7 @@ bool fixed_tables(HuffmanTable& literals, HuffmanTable& distances) {
         distances.build(distance_lengths, 15U);
 }
 
+// Function: dynamic_tables
 bool dynamic_tables(BitReader& reader,
                     HuffmanTable& literals,
                     HuffmanTable& distances) {
@@ -257,6 +257,7 @@ bool dynamic_tables(BitReader& reader,
         distances.build(distance_lengths, 15U);
 }
 
+// Function: inflate_codes
 bool inflate_codes(BitReader& reader,
                    const HuffmanTable& literals,
                    const HuffmanTable& distances,
@@ -321,6 +322,7 @@ bool inflate_codes(BitReader& reader,
     }
 }
 
+// Function: inflate_raw
 std::optional<std::vector<std::uint8_t>> inflate_raw(
     const std::uint8_t* data,
     std::size_t size,
@@ -377,6 +379,7 @@ struct ZipResult {
     std::string error;
 };
 
+// Function: find_eocd
 std::optional<std::size_t> find_eocd(const std::vector<std::uint8_t>& data) {
     if (data.size() < 22U) return std::nullopt;
     const std::size_t minimum = data.size() > kMaxEocdSearch
@@ -394,6 +397,7 @@ std::optional<std::size_t> find_eocd(const std::vector<std::uint8_t>& data) {
     return std::nullopt;
 }
 
+// Function: extract_gg_entries
 ZipResult extract_gg_entries(const std::vector<std::uint8_t>& data) {
     ZipResult result;
     const auto eocd_offset = find_eocd(data);
@@ -573,7 +577,7 @@ ZipResult extract_gg_entries(const std::vector<std::uint8_t>& data) {
             }
             payload = *inflated;
         }
-        if (crc32(payload) != *expected_crc) {
+        if (gba::crc32(payload.data(), payload.size()) != *expected_crc) {
             result.error = "A MiSTer ZIP entry failed its CRC-32 check.";
             return result;
         }
@@ -588,6 +592,7 @@ ZipResult extract_gg_entries(const std::vector<std::uint8_t>& data) {
     return result;
 }
 
+// Function: finish_mister_document
 Result finish_mister_document(CheatDocument document,
                               std::vector<std::string> warnings,
                               std::string source_name) {
@@ -606,6 +611,7 @@ Result finish_mister_document(CheatDocument document,
 
 } // namespace
 
+// Function: import_mister
 Result import_mister(std::string_view filename,
                      const std::vector<std::uint8_t>& data) {
     const std::string extension = filename_extension(filename);

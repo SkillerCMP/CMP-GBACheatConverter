@@ -2,6 +2,7 @@
 
 namespace gba::detect {
 
+// Function: name
 std::string name(Format format) {
     switch (format) {
     case Format::FcdRaw:
@@ -24,6 +25,7 @@ std::string name(Format format) {
     return "Unknown";
 }
 
+// Function: confidence_name
 std::string confidence_name(Confidence confidence) {
     switch (confidence) {
     case Confidence::High:

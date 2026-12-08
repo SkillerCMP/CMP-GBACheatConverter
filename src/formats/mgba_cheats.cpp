@@ -14,6 +14,7 @@
 namespace gba::mgba_cheats {
 namespace {
 
+// Function: lower_copy
 std::string lower_copy(std::string_view value) {
     std::string out(value);
     std::transform(out.begin(), out.end(), out.begin(),
@@ -21,6 +22,7 @@ std::string lower_copy(std::string_view value) {
     return out;
 }
 
+// Function: is_hex
 bool is_hex(std::string_view value) {
     return !value.empty() &&
         std::all_of(value.begin(), value.end(), [](unsigned char ch) {
@@ -28,6 +30,7 @@ bool is_hex(std::string_view value) {
         });
 }
 
+// Function: is_vba_row
 bool is_vba_row(std::string_view raw) {
     const std::string line = text::trim(raw);
     if (line.size() != 11U && line.size() != 13U && line.size() != 17U) {
@@ -39,11 +42,13 @@ bool is_vba_row(std::string_view raw) {
     return is_hex(std::string_view(line).substr(9U));
 }
 
+// Function: is_code_row
 bool is_code_row(std::string_view line) {
     return text::is_code_line_8x4(line) ||
            text::is_code_line_8x8(line) || is_vba_row(line);
 }
 
+// Function: parse_family
 std::optional<MgbaCodeFamily> parse_family(std::string_view directive) {
     if (directive == "GSAv1") {
         return MgbaCodeFamily::GameSharkV1Encrypted;
@@ -60,6 +65,7 @@ std::optional<MgbaCodeFamily> parse_family(std::string_view directive) {
     return std::nullopt;
 }
 
+// Function: cleaned_name
 std::string cleaned_name(std::string_view raw, std::size_t index) {
     std::string name = text::trim(raw);
     if (name.empty()) name = "Cheat " + std::to_string(index + 1U);
@@ -71,6 +77,7 @@ std::string cleaned_name(std::string_view raw, std::size_t index) {
 
 } // namespace
 
+// Function: directive_name
 std::string_view directive_name(MgbaCodeFamily family) {
     switch (family) {
     case MgbaCodeFamily::AutoDetect: return {};
@@ -82,6 +89,7 @@ std::string_view directive_name(MgbaCodeFamily family) {
     return {};
 }
 
+// Function: looks_like
 bool looks_like(std::string_view text_value) {
     bool header = false;
     bool row = false;
@@ -105,6 +113,7 @@ bool looks_like(std::string_view text_value) {
     return header && row && directive;
 }
 
+// Function: parse
 ParseResult parse(std::string_view text_value, bool force_extension_hint) {
     ParseResult result;
     const std::string normalized = text::normalize_newlines_lf(
@@ -201,6 +210,7 @@ ParseResult parse(std::string_view text_value, bool force_extension_hint) {
     return result;
 }
 
+// Function: serialize
 std::string serialize(const std::vector<Record>& records) {
     std::ostringstream out;
     for (const Record& record : records) {

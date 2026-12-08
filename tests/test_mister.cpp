@@ -302,6 +302,61 @@ void test_mister_condition_expansion_and_limit() {
             "MiSTer did not reject expansion beyond 32 active records");
 }
 
+void test_mister_limit_preserves_validation_errors() {
+    CheatEntry oversized;
+    oversized.name = "Oversized";
+    for (std::uint32_t index = 0U; index < 10000U; ++index) {
+        oversized.operations.push_back(write(0x02000000U, index, 4U));
+    }
+    const auto require_error = [](const CheatEntry& entry,
+                                  const std::string& expected) {
+        const auto encoded = mister_gg::encode_entry(entry);
+        require(!encoded.success && encoded.data.empty() &&
+                encoded.record_count == 0U && encoded.error == expected,
+                "MiSTer oversized entry changed validation error priority");
+    };
+    require_error(oversized,
+        "MiSTer GBA supports at most 32 active records.");
+
+    oversized.operations.push_back(write(0x02000000U, 0U, 3U));
+    require_error(oversized,
+        "MiSTer GBA cannot represent one of the writes.");
+
+    Operation condition = write(0x02000000U, 1U, 2U);
+    condition.kind = OperationKind::IfEqual;
+    oversized.operations.back() = condition;
+    require_error(oversized,
+        "MiSTer GBA cannot represent this condition block.");
+
+    condition.condition_span = 1U;
+    condition.condition_has_mask = true;
+    condition.condition_mask = 1U;
+    oversized.operations.back() = condition;
+    oversized.operations.push_back(write(0x02000004U, 1U, 4U));
+    require_error(oversized,
+        "MiSTer GBA cannot represent this condition mask.");
+
+    condition.condition_has_mask = false;
+    oversized.operations[oversized.operations.size() - 2U] = condition;
+    oversized.operations.back().kind = OperationKind::Add;
+    require_error(oversized,
+        "MiSTer GBA conditions can control direct writes only.");
+
+    oversized.operations.back() = write(0x02000001U, 1U, 4U);
+    require_error(oversized,
+        "MiSTer GBA cannot represent a controlled write.");
+
+    CheatEntry expanded;
+    condition.condition_span = 18U;
+    expanded.operations.push_back(condition);
+    for (std::uint32_t index = 0U; index < 17U; ++index) {
+        expanded.operations.push_back(write(0x02000004U, index, 4U));
+    }
+    expanded.operations.push_back(write(0x02000001U, 1U, 4U));
+    require_error(expanded,
+        "MiSTer GBA cannot represent a controlled write.");
+}
+
 void test_mister_deflate_zip_detection_and_cli() {
     const auto imported = native_input::import_file(
         "Deflated.zip", deflated_descriptor_fixture());

@@ -6,6 +6,7 @@
 
 namespace gba::gameshark::detail {
 
+// Function: parse_document
 CheatDocument parse_document(std::string_view input,
                              const ParseOptions& options) {
     CheatDocument document;

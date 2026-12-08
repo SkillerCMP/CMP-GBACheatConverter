@@ -12,6 +12,7 @@
 namespace gba::codebreaker::detail {
 
 struct EncodeState {
+    // Function: EncodeState
     explicit EncodeState(const ExportOptions& export_options)
         : options(export_options) {}
 

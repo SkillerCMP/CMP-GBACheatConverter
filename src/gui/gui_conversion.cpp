@@ -2,6 +2,7 @@
 
 namespace gba::gui {
 
+// Function: show_warnings
 void show_warnings(const std::vector<std::string>& warnings,
                    std::wstring_view prefix) {
     if (warnings.empty()) {
@@ -14,6 +15,7 @@ void show_warnings(const std::vector<std::string>& warnings,
         L" inline conversion note(s). Review the output text.");
 }
 
+// Function: perform_conversion
 bool perform_conversion(bool modal_errors) {
     if (g_in_convert) {
         return false;
@@ -37,6 +39,7 @@ bool perform_conversion(bool modal_errors) {
         GuiFormat input_format = g_input_format;
         const GuiFormat output = g_output_format;
         std::wstring detection_status;
+        std::optional<gba::codebreaker::Seed> embedded_seed;
 
         if (input_format == GuiFormat::AutoDetect) {
             const gba::detect::Result detected =
@@ -52,15 +55,22 @@ bool perform_conversion(bool modal_errors) {
             }
 
             input_format = *mapped;
+            if (is_fcd_encrypted(input_format)) {
+                embedded_seed =
+                    gba::codebreaker::find_embedded_seed(semantic_input);
+            }
             g_last_detected_input = input_format;
             update_format_labels();
             update_seed_controls();
-            sync_input_seed_from_text(true);
+            sync_input_seed_from_embedded_seed(embedded_seed, true);
             detection_status =
                 L"Detected " + format_name(input_format, false) + L" (" +
                 utf8_to_wide(gba::detect::confidence_name(
                     detected.confidence)) +
                 L" confidence). ";
+        } else if (is_fcd_encrypted(input_format)) {
+            embedded_seed =
+                gba::codebreaker::find_embedded_seed(semantic_input);
         }
 
         const gba::ezflash::Syntax ezflash_input_syntax =
@@ -86,12 +96,15 @@ bool perform_conversion(bool modal_errors) {
             const auto transformed = gba::armax::transform_text(
                 input, is_armax_encrypted(input_format),
                 is_armax_encrypted(output));
-            const std::string annotated = gba::inline_notes::apply(
-                transformed.text,
-                gba::CheatDocument{},
-                transformed.warnings,
-                {gba::inline_notes::Style::Slash, true});
-            set_editor_text(g_output_edit, annotated);
+            if (transformed.warnings.empty()) {
+                set_editor_text(g_output_edit, transformed.text);
+            } else {
+                set_editor_text(g_output_edit, gba::inline_notes::apply(
+                    transformed.text,
+                    gba::CheatDocument{},
+                    transformed.warnings,
+                    {gba::inline_notes::Style::Slash, true}));
+            }
             if (transformed.warnings.empty()) {
                 set_status(detection_status +
                     (transformed.success
@@ -113,10 +126,8 @@ bool perform_conversion(bool modal_errors) {
             document = gba::codebreaker::parse(semantic_input, {false});
             break;
         case GuiFormat::FcdEncrypted: {
-            sync_input_seed_from_text(false);
+            sync_input_seed_from_embedded_seed(embedded_seed, false);
             const bool manual_key = manual_input_key_enabled();
-            const auto embedded =
-                gba::codebreaker::find_embedded_seed(semantic_input);
             const auto input_seed = parse_seed_edit(g_input_seed_edit);
 
             if (manual_key && !input_seed) {
@@ -124,7 +135,7 @@ bool perform_conversion(bool modal_errors) {
                     "Use is checked, but In Key is missing or invalid. "
                     "Enter it as 9XXXXXXX:YYYY.");
             }
-            if (!manual_key && !embedded) {
+            if (!manual_key && !embedded_seed) {
                 throw std::runtime_error(
                     "Encrypted FCD input has no safely detectable embedded "
                     "key row. Check Use and enter In Key as "
@@ -134,7 +145,7 @@ bool perform_conversion(bool modal_errors) {
             document = gba::codebreaker::parse(
                 semantic_input,
                 {true, manual_key ? input_seed : std::nullopt, manual_key});
-            const auto active_seed = manual_key ? input_seed : embedded;
+            const auto active_seed = manual_key ? input_seed : embedded_seed;
             if (active_seed) {
                 input_seed_status =
                     L"Input key " + format_seed_wide(*active_seed) +
@@ -171,7 +182,7 @@ bool perform_conversion(bool modal_errors) {
             output_document = gba::cmp::prepare_for_ezflash(document);
         } else if (g_cmp_output) {
             cmp_output = gba::cmp::prepare_output(document);
-            output_document = cmp_output->document;
+            output_document = std::move(cmp_output->document);
         } else {
             output_document = gba::cmp::flatten_for_device_output(document);
         }
@@ -194,10 +205,10 @@ bool perform_conversion(bool modal_errors) {
                 }
             }
 
-            const auto converted =
+            auto converted =
                 gba::codebreaker::export_document(output_document, options);
-            converted_text = converted.text;
-            warnings = converted.warnings;
+            converted_text = std::move(converted.text);
+            warnings = std::move(converted.warnings);
             success = converted.success;
             completed_status = output == GuiFormat::FcdRaw
                 ? L"Converted to CodeBreaker / GameShark SP / Xploder Advance Raw."
@@ -206,10 +217,10 @@ bool perform_conversion(bool modal_errors) {
                    output == GuiFormat::GameSharkEncrypted) {
             gba::gameshark::ExportOptions options;
             options.encrypted = output == GuiFormat::GameSharkEncrypted;
-            const auto converted =
+            auto converted =
                 gba::gameshark::export_document(output_document, options);
-            converted_text = converted.text;
-            warnings = converted.warnings;
+            converted_text = std::move(converted.text);
+            warnings = std::move(converted.warnings);
             success = converted.success;
             completed_status = output == GuiFormat::GameSharkRaw
                 ? L"Converted to GameShark Advance / Action Replay GBX Raw."
@@ -218,10 +229,10 @@ bool perform_conversion(bool modal_errors) {
                    output == GuiFormat::ActionReplayMaxEncrypted) {
             gba::armax::ExportOptions options;
             options.encrypted = output == GuiFormat::ActionReplayMaxEncrypted;
-            const auto converted =
+            auto converted =
                 gba::armax::export_document(output_document, options);
-            converted_text = converted.text;
-            warnings = converted.warnings;
+            converted_text = std::move(converted.text);
+            warnings = std::move(converted.warnings);
             success = converted.success;
             completed_status = output == GuiFormat::ActionReplayMaxRaw
                 ? L"Converted to Action Replay MAX Raw."
@@ -231,10 +242,10 @@ bool perform_conversion(bool modal_errors) {
             options.maximum_runtime_records = 128;
             options.mode = g_ezflash_mode;
             options.combine_multiple_if_groups = true;
-            const auto converted =
+            auto converted =
                 gba::ezflash::export_document(output_document, options);
-            converted_text = converted.text;
-            warnings = converted.warnings;
+            converted_text = std::move(converted.text);
+            warnings = std::move(converted.warnings);
             success = converted.success;
             if (g_ezflash_mode == gba::ezflash::Mode::Original) {
                 completed_status =
@@ -255,11 +266,13 @@ bool perform_conversion(bool modal_errors) {
             output == GuiFormat::EzFlash
                 ? gba::inline_notes::Style::Hash
                 : gba::inline_notes::Style::Slash;
-        converted_text = gba::inline_notes::apply(
-            converted_text,
-            output_document,
-            warnings,
-            {note_style, true});
+        if (!warnings.empty()) {
+            converted_text = gba::inline_notes::apply(
+                converted_text,
+                output_document,
+                warnings,
+                {note_style, true});
+        }
 
         if (cmp_output) {
             converted_text =
@@ -293,6 +306,7 @@ bool perform_conversion(bool modal_errors) {
     }
 }
 
+// Function: maybe_auto_convert
 void maybe_auto_convert() {
     if (g_auto_convert && !g_in_convert) {
         perform_conversion(false);

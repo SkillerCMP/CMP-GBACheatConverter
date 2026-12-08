@@ -18,6 +18,7 @@
 namespace gba::native_input::detail {
 namespace {
 
+// Function: clean_name
 std::string clean_name(std::string_view raw, std::string_view fallback) {
     std::string name = text::trim(raw);
     if (name.empty()) name = std::string(fallback);
@@ -27,6 +28,28 @@ std::string clean_name(std::string_view raw, std::string_view fallback) {
     return name;
 }
 
+// Function: parse_entry_text
+CheatDocument parse_entry_text(InputFormat format, std::string_view input) {
+    switch (format) {
+    case InputFormat::FcdRaw:
+        return codebreaker::parse(input, {false});
+    case InputFormat::FcdEncrypted:
+        return codebreaker::parse(input, {true});
+    case InputFormat::GameSharkRaw:
+        return gameshark::parse(input, {false});
+    case InputFormat::GameSharkEncrypted:
+        return gameshark::parse(input, {true});
+    case InputFormat::ActionReplayMaxRaw:
+        return armax::parse(input, {false});
+    case InputFormat::ActionReplayMaxEncrypted:
+        return armax::parse(input, {true});
+    case InputFormat::EzFlash:
+        return ezflash::parse(input);
+    }
+    return {};
+}
+
+// Function: exact_render
 std::optional<std::string> exact_render(
     const CheatDocument& document, InputFormat format) {
     if (format == InputFormat::FcdRaw) {
@@ -76,6 +99,7 @@ std::optional<std::string> exact_render(
     return std::nullopt;
 }
 
+// Function: parse_numeric_entity
 std::optional<std::uint32_t> parse_numeric_entity(std::string_view entity) {
     if (entity.size() < 2U || entity.front() != '#') return std::nullopt;
     unsigned base = 10U;
@@ -102,6 +126,7 @@ std::optional<std::uint32_t> parse_numeric_entity(std::string_view entity) {
     return value;
 }
 
+// Function: append_utf8
 void append_utf8(std::string& out, std::uint32_t value) {
     if (value <= 0x7FU) {
         out.push_back(static_cast<char>(value));
@@ -122,6 +147,7 @@ void append_utf8(std::string& out, std::uint32_t value) {
 
 } // namespace
 
+// Function: read_u16
 std::optional<std::uint16_t> read_u16(
     const std::vector<std::uint8_t>& data, std::size_t offset) {
     if (offset > data.size() || data.size() - offset < 2U) {
@@ -133,6 +159,7 @@ std::optional<std::uint16_t> read_u16(
     return static_cast<std::uint16_t>(low | high);
 }
 
+// Function: read_u32
 std::optional<std::uint32_t> read_u32(
     const std::vector<std::uint8_t>& data, std::size_t offset) {
     if (offset > data.size() || data.size() - offset < 4U) {
@@ -144,6 +171,7 @@ std::optional<std::uint32_t> read_u32(
            (static_cast<std::uint32_t>(data[offset + 3U]) << 24U);
 }
 
+// Function: fixed_text
 std::string fixed_text(const std::vector<std::uint8_t>& data,
                        std::size_t offset,
                        std::size_t size,
@@ -167,6 +195,7 @@ std::string fixed_text(const std::vector<std::uint8_t>& data,
     return value;
 }
 
+// Function: filename_extension
 std::string filename_extension(std::string_view filename) {
     const std::size_t slash = filename.find_last_of("/\\");
     const std::size_t dot = filename.find_last_of('.');
@@ -181,14 +210,17 @@ std::string filename_extension(std::string_view filename) {
 }
 
 
+// Function: bytes_as_text
 std::string bytes_as_text(const std::vector<std::uint8_t>& data) {
     return std::string(data.begin(), data.end());
 }
 
+// Function: has_nul_byte
 bool has_nul_byte(const std::vector<std::uint8_t>& data) {
     return std::find(data.begin(), data.end(), std::uint8_t{0}) != data.end();
 }
 
+// Function: equals_ascii
 bool equals_ascii(const std::vector<std::uint8_t>& data,
                   std::size_t offset,
                   std::string_view value) {
@@ -204,6 +236,7 @@ bool equals_ascii(const std::vector<std::uint8_t>& data,
     return true;
 }
 
+// Function: xml_unescape
 std::string xml_unescape(std::string_view value) {
     std::string out;
     out.reserve(value.size());
@@ -234,6 +267,7 @@ std::string xml_unescape(std::string_view value) {
     return out;
 }
 
+// Function: quoted_unescape
 std::string quoted_unescape(std::string_view value) {
     std::string out;
     out.reserve(value.size());
@@ -252,6 +286,7 @@ std::string quoted_unescape(std::string_view value) {
     return out;
 }
 
+// Function: normalized_entry_text
 std::string normalized_entry_text(const NativeEntry& entry) {
     std::ostringstream out;
     out << text::format_cheat_header(
@@ -262,28 +297,14 @@ std::string normalized_entry_text(const NativeEntry& entry) {
     return out.str();
 }
 
+// Function: parse_entry
 CheatDocument parse_entry(const NativeEntry& entry) {
     const std::string input = normalized_entry_text(entry);
-    switch (entry.format) {
-    case InputFormat::FcdRaw:
-        return codebreaker::parse(input, {false});
-    case InputFormat::FcdEncrypted:
-        return codebreaker::parse(input, {true});
-    case InputFormat::GameSharkRaw:
-        return gameshark::parse(input, {false});
-    case InputFormat::GameSharkEncrypted:
-        return gameshark::parse(input, {true});
-    case InputFormat::ActionReplayMaxRaw:
-        return armax::parse(input, {false});
-    case InputFormat::ActionReplayMaxEncrypted:
-        return armax::parse(input, {true});
-    case InputFormat::EzFlash:
-        return ezflash::parse(input);
-    }
-    return {};
+    return parse_entry_text(entry.format, input);
 }
 
 
+// Function: finish_entries
 Result finish_entries(SourceFormat source_format,
                       std::string source_name,
                       const std::vector<NativeEntry>& entries,
@@ -308,12 +329,11 @@ Result finish_entries(SourceFormat source_format,
         result.source_name = std::move(source_name);
         std::ostringstream out;
         for (std::size_t index = 0U; index < entries.size(); ++index) {
+            const NativeEntry& entry = entries[index];
+            const std::string input = normalized_entry_text(entry);
             if (index != 0U) out << '\n';
-            out << normalized_entry_text(entries[index]);
-        }
-        result.text = out.str();
-        for (const NativeEntry& entry : entries) {
-            CheatDocument parsed = parse_entry(entry);
+            out << input;
+            CheatDocument parsed = parse_entry_text(entry.format, input);
             result.document.warnings.insert(result.document.warnings.end(),
                                             parsed.warnings.begin(),
                                             parsed.warnings.end());
@@ -321,6 +341,7 @@ Result finish_entries(SourceFormat source_format,
                 result.document.entries.push_back(std::move(parsed_entry));
             }
         }
+        result.text = out.str();
         result.has_document = !result.document.entries.empty();
         return result;
     }
@@ -340,6 +361,7 @@ Result finish_entries(SourceFormat source_format,
                            combined, mixed_preferences);
 }
 
+// Function: render_document
 Result render_document(SourceFormat source_format,
                        std::string source_name,
                        const CheatDocument& document,
@@ -368,6 +390,7 @@ Result render_document(SourceFormat source_format,
         "changing cheat behavior.");
 }
 
+// Function: recognized_error
 Result recognized_error(SourceFormat source_format,
                         std::string source_name,
                         std::string warning) {

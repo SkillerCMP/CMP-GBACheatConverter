@@ -8,6 +8,7 @@
 
 namespace gba::ezflash::parse_detail {
 
+// Function: make_condition_terms
 std::vector<ConditionTerm> make_condition_terms(
     const std::vector<ParsedRun>& runs) {
     std::vector<ConditionTerm> terms;
@@ -30,6 +31,7 @@ std::vector<ConditionTerm> make_condition_terms(
 }
 
 
+// Function: condition_kind_for_key
 std::optional<OperationKind> condition_kind_for_key(std::string_view key) {
     if (!key.empty() && key.back() == 'M') key.remove_suffix(1U);
     if (key == "IF") return OperationKind::IfEqual;
@@ -41,6 +43,7 @@ std::optional<OperationKind> condition_kind_for_key(std::string_view key) {
     return std::nullopt;
 }
 
+// Function: condition_key_is_masked
 bool condition_key_is_masked(std::string_view key) {
     return !key.empty() && key.back() == 'M' &&
            condition_kind_for_key(key).has_value();

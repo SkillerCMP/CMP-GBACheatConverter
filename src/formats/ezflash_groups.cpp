@@ -13,6 +13,7 @@
 
 namespace gba::ezflash::detail {
 
+// Function: condition_terms
 std::vector<ConditionTerm> condition_terms(const Operation& operation) {
     if (!operation.condition_terms.empty()) {
         return operation.condition_terms;
@@ -24,6 +25,7 @@ std::vector<ConditionTerm> condition_terms(const Operation& operation) {
     }};
 }
 
+// Function: compact_write_address
 std::optional<std::uint32_t> compact_write_address(std::uint32_t address) {
     const auto canonical = memory::canonical_ram_address(address);
     if (!canonical) {
@@ -35,6 +37,7 @@ std::optional<std::uint32_t> compact_write_address(std::uint32_t address) {
     return 0x40000U + (*canonical - 0x03000000U);
 }
 
+// Function: compact_condition_address
 std::optional<std::uint32_t> compact_condition_address(std::uint32_t address) {
     if (const auto normal = compact_write_address(address)) {
         return normal;
@@ -47,12 +50,14 @@ std::optional<std::uint32_t> compact_condition_address(std::uint32_t address) {
 
 using detail::canonical_rom_address;
 
+// Function: is_rom_address
 bool is_rom_address(std::uint32_t address) {
     // Semantic operations always store full GBA addresses. Relative ROM
     // offsets are accepted only by the textual ROM:/ROMIF: parser.
     return address >= 0x08000000U && address <= 0x0DFFFFFFU;
 }
 
+// Function: rom_patch_is_direct_image_write
 bool rom_patch_is_direct_image_write(const Operation& operation) {
     if (operation.kind != OperationKind::RomPatch ||
         operation.width == 0U || operation.width > 4U) {
@@ -69,6 +74,7 @@ bool rom_patch_is_direct_image_write(const Operation& operation) {
     return canonical_rom_address(operation.address).has_value();
 }
 
+// Function: flatten
 std::vector<ByteWrite> flatten(std::uint32_t address,
                                std::uint32_t value,
                                std::uint8_t width) {
@@ -83,6 +89,7 @@ std::vector<ByteWrite> flatten(std::uint32_t address,
     return bytes;
 }
 
+// Function: append_expanded_write
 void append_expanded_write(std::vector<ByteWrite>& destination,
                            const Operation& operation) {
     const std::uint32_t repeat_count = operation.repeat == 0 ? 1 : operation.repeat;
@@ -98,6 +105,7 @@ void append_expanded_write(std::vector<ByteWrite>& destination,
     }
 }
 
+// Function: equal_condition
 bool equal_condition(const std::vector<ByteWrite>& left,
                      const std::vector<ByteWrite>& right) {
     if (left.size() != right.size()) {
@@ -112,6 +120,7 @@ bool equal_condition(const std::vector<ByteWrite>& left,
     return true;
 }
 
+// Function: is_condition
 bool is_condition(OperationKind kind) {
     switch (kind) {
     case OperationKind::IfEqual:
@@ -133,6 +142,7 @@ bool is_condition(OperationKind kind) {
     }
 }
 
+// Function: build_groups
 EntryGroups build_groups(const CheatEntry& entry,
                          const Options& options,
                          std::vector<std::string>& warnings) {
@@ -421,16 +431,19 @@ EntryGroups build_groups(const CheatEntry& entry,
     return result;
 }
 
+// Function: runtime_records
 std::size_t runtime_records(const Group& group) {
     return group.conditions.size() + group.writes.size() + 1U;
 }
 
+// Function: runtime_records
 std::size_t runtime_records(const RomGuardGroup& group) {
     // ROMIF signature bytes and ROM patch bytes use separate pre-launch
     // tables. Only its runtime ON= bytes consume the 128-record IRQ table.
     return group.writes.size();
 }
 
+// Function: runtime_records
 std::size_t runtime_records(const EntryGroups& groups) {
     std::size_t total = groups.direct_writes.size();
     for (const Group& group : groups.conditional_groups) {

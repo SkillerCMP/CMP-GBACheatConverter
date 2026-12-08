@@ -10,6 +10,7 @@
 
 namespace gba::armax::detail {
 
+// Function: parse_line
 std::optional<RawLine> parse_line(std::string_view raw,
                                   std::size_t line_number) {
     const std::string line = text::trim(raw);
@@ -28,6 +29,7 @@ std::optional<RawLine> parse_line(std::string_view raw,
     return RawLine{*op1, *op2, line_number, line};
 }
 
+// Function: clean_name
 std::string clean_name(std::string line) {
     line = text::trim(line);
     if (line.size() >= 2 && line.front() == '[' && line.back() == ']') {
@@ -40,6 +42,7 @@ std::string clean_name(std::string line) {
     return line;
 }
 
+// Function: decode_width
 std::uint8_t decode_width(std::uint32_t op1) {
     const unsigned exponent =
         static_cast<unsigned>((op1 & kWidthMask) >> kWidthShift);
@@ -49,11 +52,13 @@ std::uint8_t decode_width(std::uint32_t op1) {
     return static_cast<std::uint8_t>(1U << exponent);
 }
 
+// Function: decode_address
 std::uint32_t decode_address(std::uint32_t encoded) {
     return (encoded & 0x000FFFFFU) |
            ((encoded << 4U) & 0x0F000000U);
 }
 
+// Function: encode_address
 std::optional<std::uint32_t> encode_address(std::uint32_t address) {
     const std::uint32_t region = address & 0x0F000000U;
     if (region != 0x02000000U &&
@@ -68,6 +73,7 @@ std::optional<std::uint32_t> encode_address(std::uint32_t address) {
            ((address >> 4U) & 0x00F00000U);
 }
 
+// Function: width_mask
 std::uint32_t width_mask(std::uint8_t width) {
     switch (width) {
     case 1:
@@ -81,6 +87,7 @@ std::uint32_t width_mask(std::uint8_t width) {
     }
 }
 
+// Function: width_bits
 std::uint32_t width_bits(std::uint8_t width) {
     switch (width) {
     case 1:
@@ -94,6 +101,7 @@ std::uint32_t width_bits(std::uint8_t width) {
     }
 }
 
+// Function: canonicalize_raw_operand
 std::uint32_t canonicalize_raw_operand(std::uint32_t op1,
                                        std::uint32_t op2) {
     // PAR v3/AR MAX encryption can leave arbitrary data in operand bits
@@ -114,6 +122,7 @@ std::uint32_t canonicalize_raw_operand(std::uint32_t op1,
     return mask == 0U ? op2 : (op2 & mask);
 }
 
+// Function: make_operation
 Operation make_operation(OperationKind kind,
                          const RawLine& line,
                          std::uint32_t address,
@@ -131,6 +140,7 @@ Operation make_operation(OperationKind kind,
     return operation;
 }
 
+// Function: is_condition_kind
 bool is_condition_kind(OperationKind kind) {
     switch (kind) {
     case OperationKind::IfEqual:
@@ -152,6 +162,7 @@ bool is_condition_kind(OperationKind kind) {
     }
 }
 
+// Function: decode_condition_kind
 OperationKind decode_condition_kind(std::uint32_t op1) {
     switch (op1 & kConditionMask) {
     case kCondEqual:
@@ -171,6 +182,7 @@ OperationKind decode_condition_kind(std::uint32_t op1) {
     }
 }
 
+// Function: condition_bits
 std::uint32_t condition_bits(OperationKind kind) {
     switch (kind) {
     case OperationKind::IfEqual:
@@ -190,6 +202,7 @@ std::uint32_t condition_bits(OperationKind kind) {
     }
 }
 
+// Function: format_line
 std::string format_line(std::uint32_t op1,
                         std::uint32_t op2,
                         bool encrypted,
@@ -202,6 +215,7 @@ std::string format_line(std::uint32_t op1,
     return text::hex(op1, 8) + " " + text::hex(op2, 8);
 }
 
+// Function: add_warning
 void add_warning(CheatDocument& document,
                  const RawLine& line,
                  const std::string& message) {
@@ -210,6 +224,7 @@ void add_warning(CheatDocument& document,
         std::to_string(line.source_line));
 }
 
+// Function: add_unsupported
 void add_unsupported(CheatEntry& entry,
                      CheatDocument& document,
                      const RawLine& line,

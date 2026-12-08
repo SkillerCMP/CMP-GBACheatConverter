@@ -8,6 +8,7 @@ namespace gba::text {
 
 namespace {
 
+// Function: lower_ascii
 std::string lower_ascii(std::string_view value) {
     std::string result;
     result.reserve(value.size());
@@ -18,6 +19,7 @@ std::string lower_ascii(std::string_view value) {
     return result;
 }
 
+// Function: compact_label_key
 std::string compact_label_key(std::string_view value) {
     std::string key;
     for (const char ch : lower_ascii(trim(value))) {
@@ -28,6 +30,7 @@ std::string compact_label_key(std::string_view value) {
     return key;
 }
 
+// Function: canonical_crypt_label
 std::optional<std::string> canonical_crypt_label(std::string_view raw) {
     const std::string key = compact_label_key(raw);
 
@@ -65,10 +68,12 @@ std::optional<std::string> canonical_crypt_label(std::string_view raw) {
     return std::nullopt;
 }
 
+// Function: is_code_row
 bool is_code_row(std::string_view line) {
     return is_code_line_8x4(line) || is_code_line_8x8(line);
 }
 
+// Function: is_legacy_gamehacking_separator
 bool is_legacy_gamehacking_separator(std::string_view raw) {
     const std::string line = trim(raw);
     if (line.size() < 5U) {
@@ -80,6 +85,7 @@ bool is_legacy_gamehacking_separator(std::string_view raw) {
         [](const char ch) { return ch == '_'; });
 }
 
+// Function: normalize_credit_suffix
 std::string normalize_credit_suffix(std::string heading) {
     heading = trim(heading);
     if (heading.find(" , by ") != std::string::npos ||
@@ -107,6 +113,7 @@ std::string normalize_credit_suffix(std::string heading) {
 
 } // namespace
 
+// Function: cleanup_gamehacking_org_blocks
 std::string cleanup_gamehacking_org_blocks(std::string_view value) {
     const std::string compacted =
         format_compact_code_lines(strip_utf8_bom(value));

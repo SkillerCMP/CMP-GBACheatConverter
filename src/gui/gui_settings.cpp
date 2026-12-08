@@ -2,6 +2,7 @@
 
 namespace gba::gui {
 
+// Function: load_settings
 void load_settings() {
     g_auto_convert = GetPrivateProfileIntW(
         L"GUI", L"AutoConvert", 0, g_ini_path.c_str()) != 0;
@@ -44,10 +45,10 @@ void load_settings() {
     };
 
     const int saved_input = static_cast<int>(GetPrivateProfileIntW(
-        L"Formats", L"InputMenu", static_cast<UINT>(-1),
+        L"Formats", L"InputMenu", -1,
         g_ini_path.c_str()));
     const int saved_output = static_cast<int>(GetPrivateProfileIntW(
-        L"Formats", L"OutputMenu", static_cast<UINT>(-1),
+        L"Formats", L"OutputMenu", -1,
         g_ini_path.c_str()));
 
     if (saved_input >= 0 && saved_input <= 7) {
@@ -55,7 +56,7 @@ void load_settings() {
     } else {
         g_input_format = map_legacy_format(static_cast<int>(
             GetPrivateProfileIntW(
-                L"Formats", L"Input", static_cast<UINT>(-1),
+                L"Formats", L"Input", -1,
                 g_ini_path.c_str())));
     }
 
@@ -84,6 +85,7 @@ void load_settings() {
     update_seed_controls();
 }
 
+// Function: save_settings
 void save_settings() {
     WritePrivateProfileStringW(
         L"GUI", L"AutoConvert", g_auto_convert ? L"1" : L"0",

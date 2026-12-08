@@ -5,10 +5,10 @@ cmake_minimum_required(VERSION 3.20)
 # cannot race while regenerating configured version resources.
 set(CMAKE_SUPPRESS_REGENERATION ON)
 
-project(GbaCheatConverter VERSION 2.17.0 LANGUAGES CXX)
+project(GbaCheatConverter VERSION 2.18.0 LANGUAGES CXX)
 
-set(GBA_DISPLAY_VERSION "2.17")
-set(GBA_FILE_VERSION "2.17.0.0")
+set(GBA_DISPLAY_VERSION "2.18")
+set(GBA_FILE_VERSION "2.18.0.0")
 if(PROJECT_VERSION_TWEAK STREQUAL "")
     set(GBA_VERSION_TWEAK 0)
 else()
@@ -18,9 +18,11 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 option(GBA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
+# Function: gba_enable_warnings
 function(gba_enable_warnings target)
     if(MSVC)
         target_compile_options(${target} PRIVATE
@@ -47,6 +49,8 @@ configure_file(
 )
 
 add_library(gba_cheat_core
+    src/core/crc32.cpp
+    src/core/file_io.cpp
     src/core/text.cpp
     src/core/text_lines.cpp
     src/core/text_hex.cpp
@@ -199,6 +203,9 @@ if(WIN32)
         _WIN32_WINNT=0x0601
     )
     gba_enable_warnings(GbaCheatConverter)
+    if(MINGW)
+        target_link_options(GbaCheatConverter PRIVATE -municode)
+    endif()
     if(MSVC)
         # app.rc already embeds the configured manifest as RT_MANIFEST ID 1.
         # Disable MSVC's automatically generated manifest to avoid CVT1100.
@@ -208,6 +215,8 @@ endif()
 
 enable_testing()
 add_executable(gba-cheat-tests
+    tests/test_crc32.cpp
+    tests/test_file_io.cpp
     tests/test_main.cpp
     tests/test_support.cpp
     tests/test_cli.cpp
@@ -237,12 +246,12 @@ add_test(NAME gba-cheat-tests COMMAND gba-cheat-tests)
 add_test(NAME gba-cheat-cli-version
          COMMAND gba-cheat-converter-cli --version)
 set_tests_properties(gba-cheat-cli-version PROPERTIES
-    PASS_REGULAR_EXPRESSION "GBA Cheat Converter v2.17"
+    PASS_REGULAR_EXPRESSION "GBA Cheat Converter v2.18"
 )
 if(WIN32)
     add_test(NAME gba-cheat-unified-cli-version
              COMMAND GbaCheatConverter --version)
     set_tests_properties(gba-cheat-unified-cli-version PROPERTIES
-        PASS_REGULAR_EXPRESSION "GBA Cheat Converter v2.17"
+        PASS_REGULAR_EXPRESSION "GBA Cheat Converter v2.18"
     )
 endif()

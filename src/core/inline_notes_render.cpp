@@ -10,10 +10,12 @@
 namespace gba::inline_notes::detail {
 namespace {
 
+// Function: comment_prefix
 std::string comment_prefix(Style style) {
     return style == Style::Hash ? "#" : "//";
 }
 
+// Function: header_name
 std::string header_name(std::string_view line) {
     const std::string trimmed = text::trim(line);
     if (trimmed.size() >= 2U &&
@@ -37,6 +39,7 @@ std::string header_name(std::string_view line) {
     return {};
 }
 
+// Function: header_matches_entry
 bool header_matches_entry(const std::string& header,
                           const std::string& entry_name) {
     if (header == entry_name) {
@@ -46,6 +49,7 @@ bool header_matches_entry(const std::string& header,
     return header.rfind(split_prefix, 0) == 0;
 }
 
+// Function: emit_note
 void emit_note(std::ostringstream& output,
                const Note& note,
                const std::string& prefix) {
@@ -62,6 +66,7 @@ void emit_note(std::ostringstream& output,
 
 } // namespace
 
+// Function: render_notes
 std::string render_notes(
     std::string_view converted_text,
     const std::vector<Note>& notes,
@@ -125,9 +130,6 @@ std::string render_notes(
             continue;
         }
 
-        if (!output.str().empty() && output.str().back() != '\n') {
-            output << '\n';
-        }
         output << text::format_cheat_header(entry_name) << '\n';
         for (const std::size_t index : indices) {
             if (emitted[index]) {

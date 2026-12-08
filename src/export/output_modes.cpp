@@ -4,6 +4,7 @@
 
 namespace gba::output_modes {
 
+// Function: export_document
 Result export_document(const CheatDocument& document,
                        Format format,
                        const Options& options) {

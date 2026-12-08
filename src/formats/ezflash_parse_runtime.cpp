@@ -12,6 +12,7 @@
 
 namespace gba::ezflash::parse_detail {
 
+// Function: make_payload_operation
 Operation make_payload_operation(OperationKind kind,
                                  std::uint32_t address,
                                  std::vector<std::uint8_t> bytes,
@@ -32,6 +33,7 @@ Operation make_payload_operation(OperationKind kind,
     return operation;
 }
 
+// Function: split_csv_tokens
 std::optional<std::vector<std::string>> split_csv_tokens(
     std::string_view payload) {
     std::vector<std::string> tokens;
@@ -50,6 +52,7 @@ std::optional<std::vector<std::string>> split_csv_tokens(
     return tokens;
 }
 
+// Function: parse_byte_tokens
 std::optional<std::vector<std::uint8_t>> parse_byte_tokens(
     const std::vector<std::string>& tokens,
     std::size_t first,
@@ -80,6 +83,7 @@ std::optional<std::vector<std::uint8_t>> parse_byte_tokens(
 
 namespace {
 
+// Function: width_for_name
 std::optional<std::uint8_t> width_for_name(std::string_view name) {
     if (name == "W8") return static_cast<std::uint8_t>(1U);
     if (name == "W16") return static_cast<std::uint8_t>(2U);
@@ -87,12 +91,14 @@ std::optional<std::uint8_t> width_for_name(std::string_view name) {
     return std::nullopt;
 }
 
+// Function: value_fits_width
 bool value_fits_width(std::uint32_t value, std::uint8_t width) {
     if (width == 1U) return value <= 0xFFU;
     if (width == 2U) return value <= 0xFFFFU;
     return width == 4U;
 }
 
+// Function: parse_value_for_width
 std::optional<std::uint32_t> parse_value_for_width(
     std::string_view token, std::uint8_t width) {
     const auto value = text::parse_hex_u32(token);
@@ -100,6 +106,7 @@ std::optional<std::uint32_t> parse_value_for_width(
     return value;
 }
 
+// Function: parse_aligned_address
 std::optional<std::uint32_t> parse_aligned_address(
     std::string_view token, std::uint8_t width, bool condition) {
     const auto compact = text::parse_hex_u32(token);
@@ -116,6 +123,7 @@ std::optional<std::uint32_t> parse_aligned_address(
     return address;
 }
 
+// Function: make_scalar_operation
 Operation make_scalar_operation(OperationKind kind,
                                 std::uint32_t address,
                                 std::uint32_t value,
@@ -136,6 +144,7 @@ Operation make_scalar_operation(OperationKind kind,
 
 } // namespace
 
+// Function: parse_width_write_operation
 std::optional<Operation> parse_width_write_operation(
     std::string_view name,
     std::string_view payload,
@@ -162,6 +171,7 @@ std::optional<Operation> parse_width_write_operation(
         line_number, source_text, "EZ-Flash Enhanced width-aware write");
 }
 
+// Function: parse_width_condition_operation
 std::optional<Operation> parse_width_condition_operation(
     std::string_view name,
     std::string_view payload,
@@ -206,6 +216,7 @@ std::optional<Operation> parse_width_condition_operation(
     return operation;
 }
 
+// Function: parse_named_runtime_operation
 std::optional<Operation> parse_named_runtime_operation(
     std::string_view name,
     std::string_view payload,

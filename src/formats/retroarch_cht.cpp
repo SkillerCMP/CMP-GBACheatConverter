@@ -23,6 +23,7 @@ struct Assignment {
     std::string value;
 };
 
+// Function: unescape_quoted
 std::string unescape_quoted(std::string_view value) {
     std::string out;
     out.reserve(value.size());
@@ -46,6 +47,7 @@ std::string unescape_quoted(std::string_view value) {
     return out;
 }
 
+// Function: escape_quoted
 std::string escape_quoted(std::string_view value) {
     std::string out;
     out.reserve(value.size() + 8U);
@@ -62,6 +64,7 @@ std::string escape_quoted(std::string_view value) {
     return out;
 }
 
+// Function: parse_assignment
 std::optional<Assignment> parse_assignment(std::string_view raw) {
     std::string line = text::trim(raw);
     if (line.empty() || line.front() == '#') return std::nullopt;
@@ -102,6 +105,7 @@ std::optional<Assignment> parse_assignment(std::string_view raw) {
     return assignment;
 }
 
+// Function: parse_u32
 std::optional<std::uint32_t> parse_u32(std::string_view raw) {
     const std::string value = text::trim(raw);
     if (value.empty() || value.front() == '-') return std::nullopt;
@@ -115,10 +119,12 @@ std::optional<std::uint32_t> parse_u32(std::string_view raw) {
     return static_cast<std::uint32_t>(parsed);
 }
 
+// Function: parse_bool
 bool parse_bool(std::string_view raw) {
     return raw == "true" || raw == "1";
 }
 
+// Function: indexed_key
 std::optional<std::pair<std::size_t, std::string>> indexed_key(
     std::string_view raw) {
     if (raw.rfind("cheat", 0U) != 0U || raw.size() <= 5U) {
@@ -140,6 +146,7 @@ std::optional<std::pair<std::size_t, std::string>> indexed_key(
     return std::make_pair(index, std::string(raw.substr(cursor + 1U)));
 }
 
+// Function: recognized_suffix
 bool recognized_suffix(std::string_view suffix) {
     static constexpr std::string_view suffixes[] = {
         "desc", "code", "enable", "big_endian", "handler",
@@ -156,6 +163,7 @@ bool recognized_suffix(std::string_view suffix) {
     return false;
 }
 
+// Function: assign_numeric
 bool assign_numeric(Record& record, std::string_view suffix,
                     std::uint32_t value) {
     if (suffix == "handler") record.handler = value;
@@ -186,12 +194,14 @@ bool assign_numeric(Record& record, std::string_view suffix,
     return true;
 }
 
+// Function: write_string
 void write_string(std::ostringstream& out, std::size_t index,
                   std::string_view suffix, std::string_view value) {
     out << "cheat" << index << '_' << suffix << " = \""
         << escape_quoted(value) << "\"\n";
 }
 
+// Function: write_uint
 void write_uint(std::ostringstream& out, std::size_t index,
                 std::string_view suffix, std::uint32_t value) {
     out << "cheat" << index << '_' << suffix << " = " << value << '\n';
@@ -199,6 +209,7 @@ void write_uint(std::ostringstream& out, std::size_t index,
 
 } // namespace
 
+// Function: parse
 ParseResult parse(std::string_view raw_text) {
     ParseResult result;
     const std::string normalized = text::normalize_newlines_lf(
@@ -266,6 +277,7 @@ ParseResult parse(std::string_view raw_text) {
     return result;
 }
 
+// Function: serialize
 std::string serialize(const std::vector<Record>& records) {
     std::ostringstream out;
     out << "cheats = " << records.size() << "\n\n";

@@ -10,6 +10,7 @@
 
 namespace gba::armax::detail {
 
+// Function: transform_text_impl
 Result transform_text_impl(std::string_view input,
                       bool input_encrypted,
                       bool output_encrypted) {

@@ -9,6 +9,7 @@ namespace gba::text {
 
 namespace {
 
+// Function: canonical_code_row
 std::optional<std::string> canonical_code_row(std::string_view raw) {
     const std::string stripped = trim(raw);
     std::string compact;
@@ -40,6 +41,7 @@ std::optional<std::string> canonical_code_row(std::string_view raw) {
 }
 
 
+// Function: split_flat_code_stream
 std::optional<std::vector<std::string>> split_flat_code_stream(
     std::string_view raw) {
     const std::string line = trim(raw);
@@ -82,13 +84,7 @@ std::optional<std::vector<std::string>> split_flat_code_stream(
     return rows;
 }
 
-bool has_non_hex_name_letter(std::string_view value) {
-    return std::any_of(value.begin(), value.end(), [](const char ch) {
-        return std::isalpha(static_cast<unsigned char>(ch)) != 0 &&
-               std::isxdigit(static_cast<unsigned char>(ch)) == 0;
-    });
-}
-
+// Function: split_attached_code_suffix
 std::optional<std::pair<std::string, std::string>>
 split_attached_code_suffix(std::string_view raw) {
     const std::string line = trim(raw);
@@ -105,7 +101,19 @@ split_attached_code_suffix(std::string_view raw) {
         return std::nullopt;
     }
 
+    std::size_t remaining_nonspace = static_cast<std::size_t>(
+        std::count_if(line.begin(), line.end(), [](const char ch) {
+            return std::isspace(static_cast<unsigned char>(ch)) == 0;
+        }));
+    bool name_has_letter = false;
     for (std::size_t position = 1U; position < line.size(); ++position) {
+        const unsigned char previous =
+            static_cast<unsigned char>(line[position - 1U]);
+        if (std::isspace(previous) == 0) --remaining_nonspace;
+        if (!name_has_letter) {
+            name_has_letter = std::isalpha(previous) != 0 &&
+                              std::isxdigit(previous) == 0;
+        }
         // This cleanup is intentionally limited to a code physically glued
         // to the name. A normally spaced code-looking value in a title is not
         // split.
@@ -115,16 +123,17 @@ split_attached_code_suffix(std::string_view raw) {
             continue;
         }
 
-        const std::string name = trim(
-            std::string_view(line).substr(0U, position));
-        if (name.empty() || !has_non_hex_name_letter(name)) {
+        if (!name_has_letter ||
+            (remaining_nonspace != 12U && remaining_nonspace != 13U &&
+             remaining_nonspace != 16U && remaining_nonspace != 17U)) {
             continue;
         }
 
         const auto code = canonical_code_row(
             std::string_view(line).substr(position));
         if (code) {
-            return std::make_pair(name, *code);
+            return std::make_pair(
+                trim(std::string_view(line).substr(0U, position)), *code);
         }
     }
 
@@ -133,6 +142,7 @@ split_attached_code_suffix(std::string_view raw) {
 
 } // namespace
 
+// Function: format_compact_code_lines
 std::string format_compact_code_lines(std::string_view value) {
     const std::string normalized = normalize_newlines_lf(value);
     const std::vector<std::string> lines = split_lines(normalized);

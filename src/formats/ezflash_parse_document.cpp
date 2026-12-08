@@ -13,6 +13,7 @@
 
 namespace gba::ezflash::parse_detail {
 
+// Function: remove_spaces_and_tabs
 std::string remove_spaces_and_tabs(std::string_view input) {
     std::string result;
     result.reserve(input.size());
@@ -31,6 +32,7 @@ struct ConditionFrame {
     bool has_else = false;
 };
 
+// Function: split_command
 std::optional<std::pair<std::string_view, std::string_view>> split_command(
     std::string_view segment) {
     const std::size_t colon = segment.find(':');
@@ -43,6 +45,7 @@ std::optional<std::pair<std::string_view, std::string_view>> split_command(
                           segment.substr(colon + 1U));
 }
 
+// Function: parse_original_value
 bool parse_original_value(CheatEntry& entry,
                           std::string_view value,
                           std::vector<std::string>& warnings,
@@ -57,6 +60,7 @@ bool parse_original_value(CheatEntry& entry,
     return true;
 }
 
+// Function: parse_enhanced_value
 bool parse_enhanced_value(CheatEntry& entry,
                           std::string_view value,
                           std::vector<std::string>& warnings,
@@ -182,6 +186,7 @@ bool parse_enhanced_value(CheatEntry& entry,
 
 } // namespace
 
+// Function: parse_document
 CheatDocument parse_document(std::string_view input) {
     CheatDocument document;
     const std::vector<std::string> lines = text::split_lines(input);

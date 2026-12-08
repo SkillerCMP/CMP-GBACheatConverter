@@ -5,6 +5,7 @@
 
 namespace gba::armax::detail {
 
+// Function: EntryEncoder::encode_non_condition
 bool EntryEncoder::encode_non_condition(
     const Operation& operation,
     EncodedLines& destination) {

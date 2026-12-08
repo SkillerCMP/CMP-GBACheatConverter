@@ -4,6 +4,7 @@
 
 namespace gba::text {
 
+// Function: normalize_plain_cheat_headers
 std::string normalize_plain_cheat_headers(std::string_view value) {
     const std::string normalized = normalize_newlines_lf(value);
     const std::vector<std::string> lines = split_lines(normalized);
@@ -49,11 +50,13 @@ std::string normalize_plain_cheat_headers(std::string_view value) {
     return output.str();
 }
 
+// Function: is_inline_metadata_name_line
 bool is_inline_metadata_name_line(std::string_view raw) {
     const std::string line = trim(raw);
     return line.find(" , Crypt_") != std::string::npos;
 }
 
+// Function: format_cheat_header
 std::string format_cheat_header(std::string_view raw_name) {
     const std::string name = trim(raw_name);
     if (is_inline_metadata_name_line(name)) {

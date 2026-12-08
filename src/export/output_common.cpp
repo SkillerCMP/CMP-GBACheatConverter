@@ -16,6 +16,7 @@
 
 namespace gba::output_modes::detail {
 
+// Function: single_line_name
 std::string single_line_name(std::string_view raw) {
     std::string name;
     name.reserve(raw.size());
@@ -35,6 +36,7 @@ std::string single_line_name(std::string_view raw) {
     return name.empty() ? "Unnamed Cheat" : name;
 }
 
+// Function: xml_escape
 std::string xml_escape(std::string_view raw) {
     std::string out;
     out.reserve(raw.size() + 16U);
@@ -53,8 +55,10 @@ std::string xml_escape(std::string_view raw) {
     return out;
 }
 
+// Function: quote_escape
 std::string quote_escape(std::string_view raw) {
     std::string out;
+    out.reserve(raw.size());
     for (char ch : raw) {
         if (ch == '\\' || ch == '"') {
             out.push_back('\\');
@@ -71,11 +75,13 @@ std::string quote_escape(std::string_view raw) {
     return out;
 }
 
+// Function: append_u16
 void append_u16(std::vector<std::uint8_t>& out, std::uint16_t value) {
     out.push_back(static_cast<std::uint8_t>(value & 0xFFU));
     out.push_back(static_cast<std::uint8_t>((value >> 8U) & 0xFFU));
 }
 
+// Function: append_u32
 void append_u32(std::vector<std::uint8_t>& out, std::uint32_t value) {
     out.push_back(static_cast<std::uint8_t>(value & 0xFFU));
     out.push_back(static_cast<std::uint8_t>((value >> 8U) & 0xFFU));
@@ -83,6 +89,7 @@ void append_u32(std::vector<std::uint8_t>& out, std::uint32_t value) {
     out.push_back(static_cast<std::uint8_t>((value >> 24U) & 0xFFU));
 }
 
+// Function: patch_u32
 void patch_u32(std::vector<std::uint8_t>& out,
                std::size_t offset,
                std::uint32_t value) {
@@ -95,6 +102,7 @@ void patch_u32(std::vector<std::uint8_t>& out,
     }
 }
 
+// Function: append_bytes
 void append_bytes(std::vector<std::uint8_t>& out,
                   std::string_view value) {
     for (char ch : value) {
@@ -103,6 +111,7 @@ void append_bytes(std::vector<std::uint8_t>& out,
     }
 }
 
+// Function: bytes_from_text
 std::vector<std::uint8_t> bytes_from_text(std::string_view value) {
     std::vector<std::uint8_t> out;
     out.reserve(value.size());
@@ -110,25 +119,30 @@ std::vector<std::uint8_t> bytes_from_text(std::string_view value) {
     return out;
 }
 
+// Function: one_entry_document
 CheatDocument one_entry_document(const CheatEntry& entry) {
     CheatDocument document;
     document.entries.push_back(entry);
     return document;
 }
 
+// Function: code_lines
 std::vector<std::string> code_lines(std::string_view output,
                                     bool want8x8) {
+    const auto raw_lines = text::split_lines(output);
     std::vector<std::string> lines;
-    for (const std::string& raw : text::split_lines(output)) {
-        const std::string line = text::trim(raw);
+    lines.reserve(raw_lines.size());
+    for (const std::string& raw : raw_lines) {
+        std::string line = text::trim(raw);
         if ((want8x8 && text::is_code_line_8x8(line)) ||
             (!want8x8 && text::is_code_line_8x4(line))) {
-            lines.push_back(line);
+            lines.push_back(std::move(line));
         }
     }
     return lines;
 }
 
+// Function: exact_fcd
 std::optional<std::vector<std::pair<std::uint32_t, std::uint16_t>>>
 exact_fcd(const CheatEntry& entry) {
     const auto converted = codebreaker::export_document(
@@ -141,9 +155,11 @@ exact_fcd(const CheatEntry& entry) {
         return std::nullopt;
     }
     std::vector<std::pair<std::uint32_t, std::uint16_t>> result;
+    result.reserve(lines.size());
     for (const std::string& line : lines) {
-        const auto first = text::parse_hex_u32(line.substr(0U, 8U));
-        const auto second = text::parse_hex_u16(line.substr(9U, 4U));
+        const std::string_view row(line);
+        const auto first = text::parse_hex_u32(row.substr(0U, 8U));
+        const auto second = text::parse_hex_u16(row.substr(9U, 4U));
         if (!first || !second) {
             return std::nullopt;
         }
@@ -152,6 +168,7 @@ exact_fcd(const CheatEntry& entry) {
     return result;
 }
 
+// Function: exact_gameshark
 std::optional<std::vector<std::pair<std::uint32_t, std::uint32_t>>>
 exact_gameshark(const CheatEntry& entry, bool encrypted) {
     const auto converted = gameshark::export_document(
@@ -164,15 +181,18 @@ exact_gameshark(const CheatEntry& entry, bool encrypted) {
         return std::nullopt;
     }
     std::vector<std::pair<std::uint32_t, std::uint32_t>> result;
+    result.reserve(lines.size());
     for (const std::string& line : lines) {
-        const auto first = text::parse_hex_u32(line.substr(0U, 8U));
-        const auto second = text::parse_hex_u32(line.substr(9U, 8U));
+        const std::string_view row(line);
+        const auto first = text::parse_hex_u32(row.substr(0U, 8U));
+        const auto second = text::parse_hex_u32(row.substr(9U, 8U));
         if (!first || !second) return std::nullopt;
         result.emplace_back(*first, *second);
     }
     return result;
 }
 
+// Function: exact_armax
 std::optional<std::vector<std::pair<std::uint32_t, std::uint32_t>>>
 exact_armax(const CheatEntry& entry, bool encrypted) {
     const auto converted = armax::export_document(
@@ -185,9 +205,11 @@ exact_armax(const CheatEntry& entry, bool encrypted) {
         return std::nullopt;
     }
     std::vector<std::pair<std::uint32_t, std::uint32_t>> result;
+    result.reserve(lines.size());
     for (const std::string& line : lines) {
-        const auto first = text::parse_hex_u32(line.substr(0U, 8U));
-        const auto second = text::parse_hex_u32(line.substr(9U, 8U));
+        const std::string_view row(line);
+        const auto first = text::parse_hex_u32(row.substr(0U, 8U));
+        const auto second = text::parse_hex_u32(row.substr(9U, 8U));
         if (!first || !second) {
             return std::nullopt;
         }
@@ -196,6 +218,7 @@ exact_armax(const CheatEntry& entry, bool encrypted) {
     return result;
 }
 
+// Function: format_8x4
 std::string format_8x4(
     const std::vector<std::pair<std::uint32_t, std::uint16_t>>& lines) {
     std::ostringstream out;
@@ -206,6 +229,7 @@ std::string format_8x4(
     return out.str();
 }
 
+// Function: format_8x8
 std::string format_8x8(
     const std::vector<std::pair<std::uint32_t, std::uint32_t>>& lines) {
     std::ostringstream out;
@@ -216,6 +240,7 @@ std::string format_8x8(
     return out.str();
 }
 
+// Function: warn_omitted
 void warn_omitted(Result& result,
                   const CheatEntry& entry,
                   std::string_view target) {
@@ -224,6 +249,7 @@ void warn_omitted(Result& result,
         "': it cannot be represented safely in " + std::string(target) + ".");
 }
 
+// Function: direct_writes_only
 bool direct_writes_only(const CheatEntry& entry) {
     if (entry.operations.empty()) {
         return false;
@@ -236,6 +262,7 @@ bool direct_writes_only(const CheatEntry& entry) {
         });
 }
 
+// Function: lower_hex
 std::string lower_hex(std::uint32_t value) {
     std::ostringstream out;
     out << std::hex << std::nouppercase << value;

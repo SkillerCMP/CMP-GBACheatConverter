@@ -14,12 +14,14 @@
 namespace gba::cmp {
 namespace {
 
+// Function: path_is_prefix
 bool path_is_prefix(const std::vector<std::string>& prefix,
                     const std::vector<std::string>& path) {
     return prefix.size() <= path.size() &&
            std::equal(prefix.begin(), prefix.end(), path.begin());
 }
 
+// Function: inherited_operations
 std::vector<Operation> inherited_operations(
     const CheatDocument& document,
     const std::vector<std::string>& path) {
@@ -45,6 +47,7 @@ std::vector<Operation> inherited_operations(
     return result;
 }
 
+// Function: join_path
 std::string join_path(const std::vector<std::string>& path) {
     std::string result;
     for (const std::string& part : path) {
@@ -54,6 +57,7 @@ std::string join_path(const std::vector<std::string>& path) {
     return result;
 }
 
+// Function: replace_all
 void replace_all(std::string& value,
                  std::string_view from,
                  std::string_view to) {
@@ -65,6 +69,7 @@ void replace_all(std::string& value,
     }
 }
 
+// Function: synthetic_name
 std::string synthetic_name(std::size_t index) {
     return "__CMP_OUTPUT_" + std::to_string(index) + "__";
 }
@@ -79,6 +84,7 @@ struct Event {
     std::string credits;
 };
 
+// Function: output_path_for_entry
 std::vector<std::string> output_path_for_entry(
     const CheatEntry& entry, bool use_ez_group) {
     if (!entry.cmp_group_path.empty()) return entry.cmp_group_path;
@@ -92,6 +98,7 @@ std::vector<std::string> output_path_for_entry(
     return {"Codes"};
 }
 
+// Function: output_name_for_entry
 std::string output_name_for_entry(const CheatEntry& entry,
                                   bool use_ez_group) {
     if (use_ez_group && !entry.ezflash_option_name.empty()) {
@@ -100,6 +107,7 @@ std::string output_name_for_entry(const CheatEntry& entry,
     return entry.name;
 }
 
+// Function: split_inline_credits
 std::pair<std::string, std::string> split_inline_credits(
     std::string name, std::string credits) {
     if (!credits.empty()) return {std::move(name), std::move(credits)};
@@ -119,6 +127,7 @@ std::pair<std::string, std::string> split_inline_credits(
     return {std::move(name), std::move(credits)};
 }
 
+// Function: restore_names
 std::string restore_names(std::string value,
                           const PreparedOutput& prepared) {
     for (const auto& mapping : prepared.name_map) {
@@ -127,6 +136,7 @@ std::string restore_names(std::string value,
     return value;
 }
 
+// Function: format_cmp_rows
 std::string format_cmp_rows(std::string_view raw,
                             const PreparedOutput& prepared) {
     std::vector<std::string> lines =
@@ -158,6 +168,7 @@ std::string format_cmp_rows(std::string_view raw,
 
 } // namespace
 
+// Function: flatten_for_device_output
 CheatDocument flatten_for_device_output(const CheatDocument& document) {
     bool has_cmp = !document.cmp_groups.empty();
     if (!has_cmp) {
@@ -186,6 +197,7 @@ CheatDocument flatten_for_device_output(const CheatDocument& document) {
     return result;
 }
 
+// Function: prepare_for_ezflash
 CheatDocument prepare_for_ezflash(const CheatDocument& document) {
     bool has_cmp = !document.cmp_groups.empty();
     if (!has_cmp) {
@@ -230,6 +242,7 @@ CheatDocument prepare_for_ezflash(const CheatDocument& document) {
     return result;
 }
 
+// Function: prepare_output
 PreparedOutput prepare_output(const CheatDocument& document) {
     PreparedOutput prepared;
     prepared.document.warnings = document.warnings;
@@ -379,6 +392,7 @@ PreparedOutput prepare_output(const CheatDocument& document) {
     return prepared;
 }
 
+// Function: render_output
 std::string render_output(std::string_view exported_text,
                           const PreparedOutput& prepared) {
     std::unordered_map<std::string, std::string> chunks;
@@ -446,6 +460,7 @@ std::string render_output(std::string_view exported_text,
     return output.str();
 }
 
+// Function: restore_warning_names
 void restore_warning_names(std::vector<std::string>& warnings,
                            const PreparedOutput& prepared) {
     for (std::string& warning : warnings) {

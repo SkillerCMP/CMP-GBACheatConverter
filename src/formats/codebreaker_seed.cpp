@@ -9,6 +9,7 @@ namespace gba::codebreaker {
 
 using detail::parse_line;
 
+// Function: parse_seed_text
 std::optional<Seed> parse_seed_text(std::string_view value) {
     const std::string cleaned = text::trim(value);
     if (cleaned.empty()) {
@@ -40,6 +41,7 @@ std::optional<Seed> parse_seed_text(std::string_view value) {
     return Seed{*op1, *op2};
 }
 
+// Function: find_embedded_seed
 std::optional<Seed> find_embedded_seed(std::string_view input) {
     const std::string named_input =
         text::normalize_plain_cheat_headers(input);
@@ -72,6 +74,7 @@ std::optional<Seed> find_embedded_seed(std::string_view input) {
     return std::nullopt;
 }
 
+// Function: format_seed
 std::string format_seed(Seed seed, char separator) {
     return text::hex(seed.op1, 8) + separator + text::hex(seed.op2, 4);
 }

@@ -7,6 +7,7 @@
 
 namespace gba::armax::detail {
 
+// Function: EntryEncoder::encode_range
 bool EntryEncoder::encode_range(
     std::size_t first,
     std::size_t count,
@@ -176,6 +177,7 @@ bool EntryEncoder::encode_range(
     return true;
 }
 
+// Function: EntryEncoder::encode_entry
 EncodedLines EntryEncoder::encode_entry() {
     EncodedLines encoded;
     std::size_t operation_index = 0;

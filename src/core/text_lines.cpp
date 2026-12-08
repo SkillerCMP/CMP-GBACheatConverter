@@ -2,6 +2,7 @@
 
 namespace gba::text {
 
+// Function: split_lines
 std::vector<std::string> split_lines(std::string_view value) {
     std::vector<std::string> lines;
     std::size_t start = 0;

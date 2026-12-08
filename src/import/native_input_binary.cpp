@@ -13,6 +13,7 @@
 
 namespace gba::native_input::detail {
 
+// Function: import_armax_dsc
 Result import_armax_dsc(std::string_view,
                         const std::vector<std::uint8_t>& data) {
     constexpr std::size_t kEntryCountOffset = 0x174U;
@@ -97,6 +98,7 @@ namespace {
 
 using VbaRecord = vba_clt::Record;
 
+// Function: normalize_8x4
 std::optional<std::string> normalize_8x4(std::string_view raw) {
     std::string compact;
     for (char ch : raw) {
@@ -109,6 +111,7 @@ std::optional<std::string> normalize_8x4(std::string_view raw) {
     return compact.substr(0U, 8U) + " " + compact.substr(8U, 4U);
 }
 
+// Function: normalize_8x8
 std::optional<std::string> normalize_8x8(std::string_view raw) {
     std::string compact;
     for (char ch : raw) {
@@ -121,6 +124,7 @@ std::optional<std::string> normalize_8x8(std::string_view raw) {
     return compact.substr(0U, 8U) + " " + compact.substr(8U, 8U);
 }
 
+// Function: vba_direct_width
 std::optional<std::uint8_t> vba_direct_width(std::int32_t size) {
     switch (size) {
     case 0: return std::uint8_t{1};
@@ -132,6 +136,7 @@ std::optional<std::uint8_t> vba_direct_width(std::int32_t size) {
     }
 }
 
+// Function: vba_group_name
 std::string vba_group_name(const VbaRecord& record, std::size_t index) {
     std::string name = text::trim(record.description);
     if (name.empty()) name = "Cheat " + std::to_string(index + 1U);
@@ -140,6 +145,7 @@ std::string vba_group_name(const VbaRecord& record, std::size_t index) {
 
 } // namespace
 
+// Function: import_vba_clt
 Result import_vba_clt(std::string_view,
                       const std::vector<std::uint8_t>& data) {
     const std::string source_name = "VisualBoy Advance-M .clt";

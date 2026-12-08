@@ -12,6 +12,7 @@
 namespace gba::native_input::detail {
 namespace {
 
+// Function: lower_copy
 std::string lower_copy(std::string_view value) {
     std::string out(value);
     std::transform(out.begin(), out.end(), out.begin(),
@@ -19,10 +20,11 @@ std::string lower_copy(std::string_view value) {
     return out;
 }
 
+// Function: attribute_value
 std::optional<std::string> attribute_value(
-    std::string_view opening_tag, std::string_view name) {
-    const std::string lower = lower_copy(opening_tag);
-    const std::string key = lower_copy(name);
+    std::string_view opening_tag,
+    std::string_view lower,
+    std::string_view key) {
     std::size_t position = 0U;
     while ((position = lower.find(key, position)) != std::string::npos) {
         const bool left_ok = position == 0U ||
@@ -53,6 +55,7 @@ std::optional<std::string> attribute_value(
     return std::nullopt;
 }
 
+// Function: valid_cheat_tag
 bool valid_cheat_tag(std::string_view lower, std::size_t position) {
     constexpr std::string_view prefix = "<cheat";
     if (position + prefix.size() >= lower.size()) return false;
@@ -63,13 +66,17 @@ bool valid_cheat_tag(std::string_view lower, std::size_t position) {
 
 } // namespace
 
+// Function: import_myboy
 Result import_myboy(std::string_view, std::string_view text_value) {
     const std::string source_name = "My Boy! .cht";
     const std::string normalized = text::normalize_newlines_lf(
         text::strip_utf8_bom(text_value));
-    if (!looks_like_myboy(normalized)) return {};
-
     const std::string lower = lower_copy(normalized);
+    if (lower.find("<cheats") == std::string::npos ||
+        lower.find("<cheat") == std::string::npos ||
+        lower.find("<code>") == std::string::npos) {
+        return {};
+    }
     std::vector<NativeEntry> entries;
     std::size_t search = 0U;
     while (true) {
@@ -93,8 +100,10 @@ Result import_myboy(std::string_view, std::string_view text_value) {
 
         const std::string_view opening = std::string_view(normalized).substr(
             start, open_end - start + 1U);
-        const auto type_value = attribute_value(opening, "type");
-        const auto name_value = attribute_value(opening, "name");
+        const std::string_view lower_opening = std::string_view(lower).substr(
+            start, open_end - start + 1U);
+        const auto type_value = attribute_value(opening, lower_opening, "type");
+        const auto name_value = attribute_value(opening, lower_opening, "name");
         if (!type_value) {
             return recognized_error(
                 SourceFormat::MyBoyCht, source_name,

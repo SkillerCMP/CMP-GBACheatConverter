@@ -6,6 +6,7 @@
 namespace gba::vba_clt {
 namespace {
 
+// Function: read_u32
 std::optional<std::uint32_t> read_u32(
     const std::vector<std::uint8_t>& data,
     std::size_t offset) {
@@ -18,6 +19,7 @@ std::optional<std::uint32_t> read_u32(
            (static_cast<std::uint32_t>(data[offset + 3U]) << 24U);
 }
 
+// Function: append_u32
 void append_u32(std::vector<std::uint8_t>& out, std::uint32_t value) {
     out.push_back(static_cast<std::uint8_t>(value & 0xFFU));
     out.push_back(static_cast<std::uint8_t>((value >> 8U) & 0xFFU));
@@ -25,6 +27,7 @@ void append_u32(std::vector<std::uint8_t>& out, std::uint32_t value) {
     out.push_back(static_cast<std::uint8_t>((value >> 24U) & 0xFFU));
 }
 
+// Function: patch_u32
 void patch_u32(std::vector<std::uint8_t>& out,
                std::size_t offset,
                std::uint32_t value) {
@@ -34,6 +37,7 @@ void patch_u32(std::vector<std::uint8_t>& out,
     out[offset + 3U] = static_cast<std::uint8_t>((value >> 24U) & 0xFFU);
 }
 
+// Function: fixed_text
 std::string fixed_text(const std::vector<std::uint8_t>& data,
                        std::size_t offset,
                        std::size_t size) {
@@ -44,6 +48,7 @@ std::string fixed_text(const std::vector<std::uint8_t>& data,
                        count);
 }
 
+// Function: write_fixed
 void write_fixed(std::vector<std::uint8_t>& out,
                  std::size_t offset,
                  std::size_t size,
@@ -56,6 +61,7 @@ void write_fixed(std::vector<std::uint8_t>& out,
     }
 }
 
+// Function: as_i32
 std::int32_t as_i32(std::uint32_t value) {
     if (value <= static_cast<std::uint32_t>(
                      std::numeric_limits<std::int32_t>::max())) {
@@ -66,6 +72,7 @@ std::int32_t as_i32(std::uint32_t value) {
     return static_cast<std::int32_t>(signed_value);
 }
 
+// Function: decode_current_record
 std::optional<Record> decode_current_record(
     const std::vector<std::uint8_t>& data,
     std::size_t offset) {
@@ -99,6 +106,7 @@ std::optional<Record> decode_current_record(
     return record;
 }
 
+// Function: decode_legacy_record
 std::optional<Record> decode_legacy_record(
     const std::vector<std::uint8_t>& data,
     std::size_t offset) {
@@ -134,6 +142,7 @@ std::optional<Record> decode_legacy_record(
 
 } // namespace
 
+// Function: has_supported_header
 bool has_supported_header(const std::vector<std::uint8_t>& data) {
     const auto version = read_u32(data, 0U);
     const auto type = read_u32(data, 4U);
@@ -141,6 +150,7 @@ bool has_supported_header(const std::vector<std::uint8_t>& data) {
            (*type == kLegacyType || *type == kCurrentType);
 }
 
+// Function: decode
 std::optional<DecodedFile> decode(const std::vector<std::uint8_t>& data,
                                   std::string& error) {
     error.clear();
@@ -197,6 +207,7 @@ std::optional<DecodedFile> decode(const std::vector<std::uint8_t>& data,
     return decoded;
 }
 
+// Function: encode_current
 std::vector<std::uint8_t> encode_current(
     const std::vector<Record>& records) {
     if (records.size() > kMaximumRecords) return {};

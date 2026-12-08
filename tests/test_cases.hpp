@@ -3,6 +3,11 @@
 namespace gba::tests {
 
 void test_release_version();
+void test_crc32_known_vectors();
+void test_crc32_reference_differential();
+void test_file_io_atomic_save_new_overwrite_and_empty();
+void test_file_io_atomic_save_failures_preserve_files();
+void test_hex_formatting_contract();
 void test_embedded_cli_runner();
 void test_cli_output_file_and_binary_console_guard();
 void test_cli_ezflash_original_to_enhanced_alias();
@@ -26,6 +31,9 @@ void test_gameshark_32bit_to_codebreaker();
 void test_gameshark_condition_to_ez();
 void test_gameshark_encrypted_roundtrip();
 void test_armax_encrypted_vector_decrypt();
+void test_armax_firered_tm_hm_slide_conversion();
+void test_armax_slide_count_and_steps();
+void test_armax_zero_count_slide_preserves_condition_scope();
 void test_armax_raw_condition_operand_canonicalization();
 void test_armax_static_roundtrip();
 void test_armax_write_to_ez();
@@ -43,6 +51,7 @@ void test_auto_detect_rejects_non_code_text();
 void test_ezflash_parse_original_to_codebreaker();
 void test_ezflash_original_syntax_detection();
 void test_ezflash_original_to_enhanced_condenses_safely();
+void test_ezflash_payload_patterns_preserve_wrap_and_fallback();
 void test_ezflash_parse_cheat_mod_roundtrip();
 void test_xploder_encrypted_roundtrip();
 void test_codebreaker_to_xploder_raw();
@@ -155,6 +164,7 @@ void test_mgba_native_import_and_lossless_export();
 void test_mgba_cli_and_semantic_export();
 void test_mister_source_record_semantics();
 void test_mister_condition_expansion_and_limit();
+void test_mister_limit_preserves_validation_errors();
 void test_mister_deflate_zip_detection_and_cli();
 void test_mednafen_complete_codec();
 void test_mednafen_native_import_and_lossless_export();

@@ -17,6 +17,7 @@
 
 namespace gba::output_modes::detail {
 
+// Function: export_ezflash
 Result export_ezflash(const CheatDocument& document,
                       const Options& options) {
     ezflash::Options ez_options;
@@ -49,6 +50,7 @@ Result export_ezflash(const CheatDocument& document,
     return result;
 }
 
+// Function: export_myboy
 Result export_myboy(const CheatDocument& document) {
     Result result;
     std::ostringstream out;
@@ -84,6 +86,7 @@ Result export_myboy(const CheatDocument& document) {
     return result;
 }
 
+// Function: export_mgba
 Result export_mgba(const CheatDocument& document) {
     Result result;
     std::vector<mgba_cheats::Record> records;
@@ -152,6 +155,7 @@ Result export_mgba(const CheatDocument& document) {
     return result;
 }
 
+// Function: export_libretro
 Result export_libretro(const CheatDocument& document) {
     Result result;
     std::vector<retroarch_cht::Record> records;
@@ -221,6 +225,7 @@ Result export_libretro(const CheatDocument& document) {
     return result;
 }
 
+// Function: export_mednafen
 Result export_mednafen(const CheatDocument& document,
                        const Options& options) {
     Result result;

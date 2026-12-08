@@ -2,6 +2,7 @@
 
 namespace gba::gameshark::detail {
 
+// Function: is_assignment_member
 bool is_assignment_member(const Operation& operation) {
     return operation.kind == OperationKind::Write &&
            operation.width == 4U &&
@@ -14,6 +15,7 @@ bool is_assignment_member(const Operation& operation) {
            operation.encoding_count != 0U;
 }
 
+// Function: assignment_group_length
 std::size_t assignment_group_length(const CheatEntry& entry,
                                     std::size_t first,
                                     std::size_t maximum) {
@@ -49,6 +51,7 @@ std::size_t assignment_group_length(const CheatEntry& entry,
     return count;
 }
 
+// Function: encode_assignment_group
 std::vector<RawLine> encode_assignment_group(const CheatEntry& entry,
                                              std::size_t first,
                                              std::size_t count) {

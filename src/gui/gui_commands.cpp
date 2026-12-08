@@ -2,6 +2,7 @@
 
 namespace gba::gui {
 
+// Function: handle_command
 LRESULT handle_command(WPARAM wparam, LPARAM lparam) {
     const int id = LOWORD(wparam);
     const int notification = HIWORD(wparam);

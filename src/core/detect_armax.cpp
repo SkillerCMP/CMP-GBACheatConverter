@@ -7,11 +7,13 @@
 
 namespace gba::detect::internal {
 
+// Function: armax_address
 std::uint32_t armax_address(std::uint32_t encoded) {
     return (encoded & 0x000FFFFFU) |
            ((encoded << 4U) & 0x0F000000U);
 }
 
+// Function: known_armax_special
 bool known_armax_special(std::uint32_t right) {
     switch (right & 0xFE000000U) {
     case 0x00000000U:
@@ -34,6 +36,7 @@ bool known_armax_special(std::uint32_t right) {
     }
 }
 
+// Function: score_armax
 Candidate score_armax(const std::vector<Line88>& rows, Format format) {
     Candidate result;
     result.format = format;

@@ -8,6 +8,7 @@
 namespace gba::codebreaker {
 namespace {
 
+// Function: rotate_right
 std::uint32_t rotate_right(std::uint32_t value, unsigned amount) {
     amount &= 31U;
     if (amount == 0) {
@@ -16,6 +17,7 @@ std::uint32_t rotate_right(std::uint32_t value, unsigned amount) {
     return (value >> amount) | (value << (32U - amount));
 }
 
+// Function: load_bytes
 std::array<std::uint8_t, 6> load_bytes(std::uint32_t op1, std::uint16_t op2) {
     return {
         static_cast<std::uint8_t>(op1 >> 24U),
@@ -27,6 +29,7 @@ std::array<std::uint8_t, 6> load_bytes(std::uint32_t op1, std::uint16_t op2) {
     };
 }
 
+// Function: store_bytes
 std::pair<std::uint32_t, std::uint16_t>
 store_bytes(const std::array<std::uint8_t, 6>& bytes) {
     const std::uint32_t op1 =
@@ -43,6 +46,7 @@ store_bytes(const std::array<std::uint8_t, 6>& bytes) {
     return {op1, op2};
 }
 
+// Function: swap_bits
 void swap_bits(std::array<std::uint8_t, 6>& bytes,
                std::size_t x,
                std::size_t y) {
@@ -66,6 +70,7 @@ void swap_bits(std::array<std::uint8_t, 6>& bytes,
 
 } // namespace
 
+// Function: Cipher::random
 std::uint32_t Cipher::random() {
     const std::uint32_t roll = rng_state_ * 0x41C64E6DU + 0x3039U;
     const std::uint32_t roll2 = roll * 0x41C64E6DU + 0x3039U;
@@ -78,6 +83,7 @@ std::uint32_t Cipher::random() {
     return mix;
 }
 
+// Function: Cipher::swap_index
 std::size_t Cipher::swap_index() {
     std::uint32_t roll = random();
     std::uint32_t count = static_cast<std::uint32_t>(table_.size());
@@ -141,6 +147,7 @@ std::size_t Cipher::swap_index() {
     return roll;
 }
 
+// Function: Cipher::reseed
 void Cipher::reseed(Seed seed) {
     rng_state_ = (seed.op2 & 0xFFU) ^ 0x1111U;
 
@@ -174,10 +181,12 @@ void Cipher::reseed(Seed seed) {
     master_ = seed.op1;
 }
 
+// Function: Cipher::active
 bool Cipher::active() const noexcept {
     return master_ != 0;
 }
 
+// Function: Cipher::decrypt
 RawLine Cipher::decrypt(const RawLine& encrypted) const {
     if (!active()) {
         throw std::runtime_error("CodeBreaker cipher has not been seeded");
@@ -219,6 +228,7 @@ RawLine Cipher::decrypt(const RawLine& encrypted) const {
     return result;
 }
 
+// Function: Cipher::encrypt
 RawLine Cipher::encrypt(const RawLine& raw) const {
     if (!active()) {
         throw std::runtime_error("CodeBreaker cipher has not been seeded");

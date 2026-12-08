@@ -18,6 +18,7 @@
 namespace gba::mednafen_cht {
 namespace {
 
+// Function: is_hex_string
 bool is_hex_string(std::string_view value, std::size_t count) {
     return value.size() == count &&
         std::all_of(value.begin(), value.end(), [](unsigned char ch) {
@@ -25,6 +26,7 @@ bool is_hex_string(std::string_view value, std::size_t count) {
         });
 }
 
+// Function: parse_unsigned
 std::optional<std::uint64_t> parse_unsigned(std::string_view value,
                                             int base) {
     if (value.empty()) return std::nullopt;
@@ -38,6 +40,7 @@ std::optional<std::uint64_t> parse_unsigned(std::string_view value,
     return static_cast<std::uint64_t>(parsed);
 }
 
+// Function: parse_condition_number
 std::optional<std::uint64_t> parse_condition_number(
     std::string_view value) {
     if (value.size() >= 2U && value[0] == '0' &&
@@ -47,6 +50,7 @@ std::optional<std::uint64_t> parse_condition_number(
     return parse_unsigned(value, 0);
 }
 
+// Function: parse_u32_hex
 std::optional<std::uint32_t> parse_u32_hex(std::string_view value) {
     const auto parsed = parse_unsigned(value, 16);
     if (!parsed || *parsed > std::numeric_limits<std::uint32_t>::max()) {
@@ -55,6 +59,7 @@ std::optional<std::uint32_t> parse_u32_hex(std::string_view value) {
     return static_cast<std::uint32_t>(*parsed);
 }
 
+// Function: parse_u32_decimal
 std::optional<std::uint32_t> parse_u32_decimal(std::string_view value) {
     const auto parsed = parse_unsigned(value, 10);
     if (!parsed || *parsed > std::numeric_limits<std::uint32_t>::max()) {
@@ -63,6 +68,7 @@ std::optional<std::uint32_t> parse_u32_decimal(std::string_view value) {
     return static_cast<std::uint32_t>(*parsed);
 }
 
+// Function: parse_condition_address
 std::optional<std::uint32_t> parse_condition_address(
     std::string_view value) {
     const auto parsed = parse_condition_number(value);
@@ -72,6 +78,7 @@ std::optional<std::uint32_t> parse_condition_address(
     return static_cast<std::uint32_t>(*parsed);
 }
 
+// Function: parse_operator
 std::optional<ConditionOperator> parse_operator(std::string_view value) {
     if (value == ">=") return ConditionOperator::GreaterOrEqual;
     if (value == "<=") return ConditionOperator::LessOrEqual;
@@ -88,6 +95,7 @@ std::optional<ConditionOperator> parse_operator(std::string_view value) {
     return std::nullopt;
 }
 
+// Function: operator_text
 std::string operator_text(ConditionOperator operation) {
     switch (operation) {
     case ConditionOperator::GreaterOrEqual: return ">=";
@@ -106,6 +114,7 @@ std::string operator_text(ConditionOperator operation) {
     return "==";
 }
 
+// Function: parse_conditions
 bool parse_conditions(std::string_view raw,
                       std::vector<Condition>& conditions,
                       std::string& error) {
@@ -161,6 +170,7 @@ bool parse_conditions(std::string_view raw,
     return true;
 }
 
+// Function: parse_header
 bool parse_header(std::string_view line,
                   std::string& md5,
                   std::string& game_name) {
@@ -176,11 +186,13 @@ bool parse_header(std::string_view line,
     return true;
 }
 
+// Function: valid_type
 bool valid_type(char type) {
     return type == 'R' || type == 'A' || type == 'T' ||
            type == 'S' || type == 'C';
 }
 
+// Function: parse_record_line
 bool parse_record_line(std::string_view raw,
                        const std::string& md5,
                        const std::string& game_name,
@@ -284,6 +296,7 @@ bool parse_record_line(std::string_view raw,
     return true;
 }
 
+// Function: hex_value
 std::string hex_value(std::uint64_t value, unsigned width) {
     std::ostringstream out;
     out << std::hex << std::nouppercase << std::setfill('0')
@@ -291,12 +304,14 @@ std::string hex_value(std::uint64_t value, unsigned width) {
     return out.str();
 }
 
+// Function: normal_value_width
 unsigned normal_value_width(std::uint8_t length) {
     if (length == 1U) return 2U;
     if (length == 2U) return 4U;
     return 16U;
 }
 
+// Function: needs_extended
 bool needs_extended(const Record& record) {
     return record.type != 'C' &&
         (record.repeat_count != 1U ||
@@ -308,6 +323,7 @@ bool needs_extended(const Record& record) {
 
 } // namespace
 
+// Function: parse
 ParseResult parse(std::string_view value) {
     ParseResult result;
     const std::string normalized = text::normalize_newlines_lf(
@@ -376,11 +392,13 @@ ParseResult parse(std::string_view value) {
     return result;
 }
 
+// Function: looks_like
 bool looks_like(std::string_view value) {
     const ParseResult parsed = parse(value);
     return parsed.recognized;
 }
 
+// Function: serialize_conditions
 std::string serialize_conditions(const std::vector<Condition>& conditions) {
     std::ostringstream out;
     for (std::size_t index = 0U; index < conditions.size(); ++index) {
@@ -396,6 +414,7 @@ std::string serialize_conditions(const std::vector<Condition>& conditions) {
     return out.str();
 }
 
+// Function: serialize
 std::string serialize(const std::vector<Record>& records) {
     std::ostringstream out;
     std::string current_md5;

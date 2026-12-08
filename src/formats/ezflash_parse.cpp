@@ -10,6 +10,7 @@
 namespace gba::ezflash {
 namespace {
 
+// Function: classify_value
 void classify_value(std::string_view value,
                     bool& saw_original,
                     bool& saw_enhanced) {
@@ -24,6 +25,7 @@ void classify_value(std::string_view value,
 
 } // namespace
 
+// Function: detect_syntax
 Syntax detect_syntax(std::string_view input) {
     bool saw_original = false;
     bool saw_enhanced = false;
@@ -61,6 +63,7 @@ Syntax detect_syntax(std::string_view input) {
     return Syntax::Unknown;
 }
 
+// Function: parse
 CheatDocument parse(std::string_view input) {
     return parse_detail::parse_document(input);
 }

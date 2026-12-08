@@ -9,6 +9,7 @@ $dist = Join-Path $root 'dist-windows-x64'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $log = Join-Path $root "build-$stamp-warnings-errors.log"
 
+# Function: Invoke-Logged
 function Invoke-Logged {
     param(
         [Parameter(Mandatory = $true)][string]$FilePath,
@@ -41,19 +42,25 @@ if (Test-Path $dist) {
 }
 New-Item -ItemType Directory -Path $dist | Out-Null
 
-$exe = Join-Path $build 'Release\GbaCheatConverter.exe'
-if (-not (Test-Path $exe)) {
-    throw "Windows executable was not created: $exe"
+$executables = @('GbaCheatConverter.exe', 'GbaCheatConverterCLI.exe')
+foreach ($name in $executables) {
+    $exe = Join-Path $build "Release\$name"
+    if (-not (Test-Path $exe)) {
+        throw "Windows executable was not created: $exe"
+    }
+    Copy-Item $exe $dist
 }
-Copy-Item $exe $dist
 Copy-Item (Join-Path $root 'README.md') $dist
 Copy-Item (Join-Path $root 'LICENSE') $dist
 Copy-Item (Join-Path $root 'NOTICE.md') $dist
 
-$hash = Get-FileHash (Join-Path $dist 'GbaCheatConverter.exe') -Algorithm SHA256
-"SHA-256 $($hash.Hash)  GbaCheatConverter.exe" |
+$hashes = foreach ($name in $executables) {
+    $hash = Get-FileHash (Join-Path $dist $name) -Algorithm SHA256
+    "SHA-256 $($hash.Hash)  $name"
+}
+$hashes |
     Set-Content (Join-Path $dist 'SHA256.txt') -Encoding ASCII
 
-"Build passed. One dual-mode executable was copied to: $dist" |
+"Build passed. GUI and CLI executables were copied to: $dist" |
     Tee-Object -FilePath $log -Append
 "Log: $log"

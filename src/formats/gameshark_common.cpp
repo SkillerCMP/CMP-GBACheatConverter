@@ -6,6 +6,7 @@
 
 namespace gba::gameshark::detail {
 
+// Function: parse_line
 std::optional<RawLine> parse_line(std::string_view raw,
                                   std::size_t line_number) {
     const std::string line = text::trim(raw);
@@ -24,6 +25,7 @@ std::optional<RawLine> parse_line(std::string_view raw,
     return RawLine{*op1, *op2, line_number, line};
 }
 
+// Function: clean_name
 std::string clean_name(std::string line) {
     line = text::trim(line);
     if (line.size() >= 2 && line.front() == '[' && line.back() == ']') {
@@ -36,6 +38,7 @@ std::string clean_name(std::string line) {
     return line;
 }
 
+// Function: make_operation
 Operation make_operation(OperationKind kind,
                          const RawLine& line,
                          std::uint32_t address,
@@ -53,6 +56,7 @@ Operation make_operation(OperationKind kind,
     return operation;
 }
 
+// Function: set_assignment_hint
 void set_assignment_hint(Operation& operation,
                          std::uint32_t group,
                          std::uint32_t index,
@@ -63,6 +67,7 @@ void set_assignment_hint(Operation& operation,
     operation.encoding_count = count;
 }
 
+// Function: decode_line
 RawLine decode_line(RawLine line,
                     bool encrypted,
                     const crypto::TeaKey& key) {
@@ -76,6 +81,7 @@ RawLine decode_line(RawLine line,
     return line;
 }
 
+// Function: is_condition_kind
 bool is_condition_kind(OperationKind kind) {
     switch (kind) {
     case OperationKind::IfEqual:
@@ -97,6 +103,7 @@ bool is_condition_kind(OperationKind kind) {
     }
 }
 
+// Function: format_line
 std::string format_line(const RawLine& line,
                         bool encrypted,
                         const crypto::TeaKey& key) {

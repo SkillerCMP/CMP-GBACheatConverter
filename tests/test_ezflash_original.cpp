@@ -161,4 +161,73 @@ void test_ezflash_original_to_enhanced_condenses_safely() {
             "Stock [Code]/ON= input was incorrectly retained as an E7 group");
 }
 
+// Function: test_ezflash_payload_patterns_preserve_wrap_and_fallback
+void test_ezflash_payload_patterns_preserve_wrap_and_fallback() {
+    constexpr std::uint8_t widths[] = {1U, 2U, 4U};
+    for (const std::uint8_t width : widths) {
+        const std::uint32_t mask = width == 1U
+            ? 0xFFU : (width == 2U ? 0xFFFFU : 0xFFFFFFFFU);
+        const std::uint32_t first = mask - 1U;
+        for (const bool irregular : {false, true}) {
+            Operation write;
+            write.kind = OperationKind::Write;
+            write.address = 0x02001000U;
+            ByteMap expected;
+            for (std::uint32_t index = 0U; index < 65U; ++index) {
+                std::uint32_t value = (first + index) & mask;
+                if (irregular && index == 64U) value ^= 0x80U;
+                for (std::uint32_t byte = 0U; byte < width; ++byte) {
+                    const auto part = static_cast<std::uint8_t>(
+                        (value >> (byte * 8U)) & 0xFFU);
+                    write.byte_payload.push_back(part);
+                    expected[write.address + index * width + byte] = part;
+                }
+            }
+            CheatDocument document;
+            document.entries.push_back(CheatEntry{"Payload Pattern", {write}});
+            const auto output = gba::ezflash::export_document(document);
+            require(output.success && output.warnings.empty(),
+                    "Valid direct payload pattern produced an EZ-Flash warning");
+            if (!irregular) {
+                const std::string expected_text =
+                    std::string("Payload Pattern=SLIDE:") +
+                    (width == 1U ? "W8" : (width == 2U ? "W16" : "W32")) +
+                    ",1000,00000041," + gba::text::hex(width, 8U) +
+                    ",00000001," + gba::text::hex(first, width * 2U) + ";\n";
+                require(output.text == expected_text,
+                        "Direct payload wrap changed SLIDE width, count, step, or start value");
+            } else {
+                require(output.text.find("SLIDE:") == std::string::npos &&
+                        output.text.find("FILL:") == std::string::npos,
+                        "A late irregular payload value was incorrectly condensed to a pattern");
+            }
+
+            const auto reparsed = gba::ezflash::parse(output.text);
+            require(reparsed.warnings.empty() && reparsed.entries.size() == 1U,
+                    "Direct payload pattern output did not reparse cleanly");
+            ByteMap actual;
+            for (const Operation& operation : reparsed.entries[0].operations) {
+                require(operation.kind == OperationKind::Write &&
+                        (operation.width == 1U || operation.width == 2U ||
+                         operation.width == 4U),
+                        "Direct payload output unexpectedly introduced a non-write operation");
+                const std::uint32_t step = operation.address_step == 0
+                    ? operation.width
+                    : static_cast<std::uint32_t>(operation.address_step);
+                for (std::uint32_t index = 0U; index < operation.repeat; ++index) {
+                    const std::uint32_t value = operation.value + index *
+                        static_cast<std::uint32_t>(operation.value_step);
+                    for (std::uint32_t byte = 0U; byte < operation.width; ++byte) {
+                        actual[operation.address + index * step + byte] =
+                            static_cast<std::uint8_t>(
+                                (value >> (byte * 8U)) & 0xFFU);
+                    }
+                }
+            }
+            require(actual == expected && actual.size() == 65U * width,
+                    "Direct payload pattern conversion changed wrapped or fallback write bytes");
+        }
+    }
+}
+
 } // namespace gba::tests
